@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoveOn2 – Arbeitsstand</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root {
+  --bg:#eef1f5; --card:#fff; --border:#e2e6ec; --text:#131824; --muted:#5a6472;
+  --accent:#008080; --accent-tief:#04646a; --tinte:#0f172a;
+  --sage:#70A494; --lightgreen:#B4C8A8; --cream:#F6EDBD;
+  --tan:#EDBB8A; --orange:#DE8A5A; --rust:#CA562C; --neutral:#94a3b8;
+  --violet:#8b5cf6;
+  --schatten:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+  --schatten-hoch:0 2px 6px rgba(16,24,40,.07),0 12px 30px rgba(16,24,40,.09);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+/* Schriftgroeszen skalieren mit der Fensterbreite (Wunsch Andreas,
+   04.12.2026 — DB28). Alle font-size-Angaben der Seite stehen in rem; diese
+   eine Zeile legt fest, wie grosz ein rem ist. 16px ist der Ausgangswert, bei
+   dem die Seite genau so aussieht wie vorher: 0.52vw + 10.5px trifft 16px bei
+   rund 1 060px Fensterbreite, waechst bis 18px (ab ~1 440px) und faellt auf
+   14px (bis ~670px). clamp() haelt die Enden fest, damit die Schrift auf dem
+   Beamer nicht ausufert und auf dem Telefon nicht unlesbar wird.
+   AUSNAHME: die Flaechennamen auf der Karte bleiben in px — ihre
+   Kollisionspruefung rechnet mit festen Pixelbreiten, und die Karte selbst hat
+   eine feste Hoehe. */
+html{font-size:clamp(14px,0.52vw + 10.5px,18px);
+  scroll-behavior:smooth;scroll-padding-top:calc(38px + 1.5rem)}
+/* Die Sprungleiste waechst mit der Schrift, also muss der Abstand, den
+   ein Ankersprung freilaesst, mitwachsen: 38px feste Polsterung plus
+   1,5rem Zeile ergibt bei 16px wieder die 62px von vorher. */
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{font-variant-numeric:tabular-nums}
+.innen{max-width:1340px;margin:0 auto}
+
+/* ---------- Titelband ------------------------------------------------------
+   Das Bild ist dasselbe wie auf dem Titelblatt der Umfrage (Radschnellweg,
+   Andreas, 19.05.2026). Es liegt als Querband zugeschnitten in bilder/ —
+   nicht das volle Hochformat, das waere dreimal so grosz fuer denselben
+   Ausschnitt. Links liegt dunkles Laub, deshalb steht der Text links und der
+   Verlauf laeuft nach rechts aus: so bleibt die Schrift lesbar und das Foto
+   sichtbar. */
+header.held{position:relative;isolation:isolate;overflow:hidden;
+  background:#0f172a;color:#fff}
+header.held .bild{position:absolute;inset:0;z-index:-2;
+  background:url("bilder/titelbild.jpg") center 58%/cover no-repeat}
+header.held .schleier{position:absolute;inset:0;z-index:-1;background:
+  linear-gradient(100deg,rgba(9,14,26,.95) 0%,rgba(10,17,31,.88) 32%,
+                  rgba(12,20,36,.58) 60%,rgba(13,22,40,.2) 100%)}
+header.held .innen{padding:34px 32px 30px;min-height:214px;
+  display:flex;flex-direction:column;justify-content:center}
+.kopfzeile{display:flex;align-items:center;gap:16px}
+.kopfzeile img{width:54px;height:auto;border-radius:12px;flex:none;
+  background:#fff;padding:4px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.kopfzeile .txt{flex:1;min-width:0}
+header h1{margin:0 0 5px;font-size:1.5625rem;font-weight:680;letter-spacing:-.015em;
+  text-shadow:0 1px 14px rgba(0,0,0,.45)}
+header p{margin:0;font-size:.8438rem;color:#d3dbe6;max-width:620px;line-height:1.5;
+  text-shadow:0 1px 10px rgba(0,0,0,.45)}
+.info-knopf{flex:none;width:32px;height:32px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.12);color:#fff;
+  font:600 .94rem/1 Georgia,serif;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);transition:background .15s}
+.info-knopf:hover{background:rgba(255,255,255,.26)}
+.stand{margin-top:16px;padding:11px 15px;background:rgba(255,255,255,.1);
+  border-left:3px solid var(--cream);border-radius:0 8px 8px 0;font-size:.7812rem;
+  color:#e6ecf4;line-height:1.6;max-width:1080px;backdrop-filter:blur(3px)}
+.bildnachweis{position:absolute;right:10px;bottom:6px;font-size:.625rem;
+  color:rgba(255,255,255,.62);letter-spacing:.02em}
+
+/* ---------- Sprungleiste --------------------------------------------------- */
+.leiste{position:sticky;top:0;z-index:1500;background:rgba(255,255,255,.93);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.leiste .innen{display:flex;gap:2px;align-items:center;padding:0 24px;
+  overflow-x:auto;scrollbar-width:none}
+.leiste .innen::-webkit-scrollbar{display:none}
+.leiste a{padding:12px 11px;font-size:.7812rem;color:var(--muted);text-decoration:none;
+  border-bottom:2px solid transparent;white-space:nowrap;transition:color .12s}
+.leiste a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.leiste .marke{font-weight:680;color:var(--tinte);padding-right:14px;font-size:.7812rem;
+  letter-spacing:.02em;white-space:nowrap}
+
+/* ---------- Kennzahlen ------------------------------------------------------ */
+/* Die Kachelbreite muss mit der Schrift wachsen, sonst bricht bei groszer
+   Wurzelgroesze die Zahl um: Mindestbreite deshalb in rem, nicht in px. */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));
+  gap:13px;padding:22px 32px 6px}
+.kpi{position:relative;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:15px 16px 14px;box-shadow:var(--schatten);
+  overflow:hidden;transition:box-shadow .16s,transform .16s}
+.kpi:before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;
+  background:linear-gradient(90deg,var(--accent),var(--sage))}
+.kpi:hover{box-shadow:var(--schatten-hoch);transform:translateY(-1px)}
+.kpi .label{font-size:.6562rem;color:var(--muted);margin-bottom:3px;
+  text-transform:uppercase;letter-spacing:.045em;font-weight:600;
+  overflow-wrap:break-word;hyphens:auto}
+.kpi .val{font-size:1.5rem;font-weight:700;color:var(--accent-tief);line-height:1.1;
+  letter-spacing:-.02em;white-space:nowrap}
+.kpi .sub{font-size:.7188rem;color:var(--muted);margin-top:4px;line-height:1.45}
+
+/* ---------- Gemeinde-Steckbrief --------------------------------------------- */
+.sb-leer{padding:30px 16px;text-align:center;color:var(--muted);font-size:.8125rem}
+.sb-kopf{padding:14px 16px;border-bottom:1px solid var(--border);background:#f7fafa}
+.sb-kopf h3{margin:0;font-size:1.0625rem;font-weight:700;letter-spacing:-.015em}
+.sb-kopf h3 span{font-weight:400;color:var(--muted);font-size:.8125rem;margin-left:5px}
+.sb-kopf p{margin:3px 0 0;font-size:.75rem;color:var(--muted)}
+.werte .w.text b{font-size:.8125rem;line-height:1.35;font-weight:650;
+  letter-spacing:0}
+/* Acht Kacheln nebeneinander: bei 1 024 px ist eine Zelle 128 px breit, und
+   "Streckenmaszanahmen" passt da nicht in eine Zeile. Umbrechen statt die
+   Nachbarzelle ueberdecken zu lassen. */
+#sb-inhalt .werte .w span{overflow-wrap:anywhere}
+.sb-block{padding:14px 16px;border-bottom:1px solid var(--border)}
+.sb-block:last-child{border-bottom:0}
+.sb-block h4{margin:0 0 9px;font-size:.6875rem;font-weight:650;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em}
+.sb-zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+  gap:20px}
+.sb-block .bar .nm{flex:0 0 150px}
+.sb-block table.t td:first-child,.sb-block table.t td.n,
+.sb-block table.t td:nth-child(4){white-space:nowrap}
+.sb-block .bar .vl{flex:0 0 94px}
+.sb-treffer{padding:11px 16px;font-size:.75rem;color:var(--muted);background:#fffaf5;
+  border-bottom:1px solid var(--border)}
+.sb-treffer[hidden]{display:none}
+.sb-treffer button{margin:5px 5px 0 0}
+.sb-satz{padding:0 16px 14px;font-size:.7812rem;line-height:1.6}
+
+/* ---------- Abschnitte ------------------------------------------------------ */
+.section{padding:10px 32px}
+.section h2{font-size:1rem;font-weight:680;margin:30px 0 12px;display:flex;
+  align-items:center;gap:9px;flex-wrap:wrap;letter-spacing:-.01em;
+  scroll-margin-top:66px}
+.section h2:before{content:"";width:4px;height:17px;border-radius:2px;
+  background:var(--accent);flex:none}
+.section h2 img.pikto{width:30px;height:30px;flex:none;margin:0 -3px 0 -2px}
+.section h2 .note{font-size:.7188rem;font-weight:500;color:var(--muted);
+  background:#e7ebf1;padding:3px 9px;border-radius:999px}
+.vorspann{margin:-4px 0 12px;font-size:.7812rem;color:var(--muted);line-height:1.6;
+  max-width:860px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--schatten);overflow:hidden}
+/* Kartenhoehe waechst mit dem Fenster: 56 % der Fensterhoehe, aber nie unter
+   420 px (sonst passt Deutschland nicht mehr hinein) und nie ueber 720 px
+   (sonst scrollt man auf einem hohen Schirm an allem anderen vorbei). Bei
+   900 px Fensterhoehe sind das 504 px — praktisch die 510 px von vorher. */
+.map{height:clamp(420px,56vh,720px);width:100%;background:#f6f8f9}
+/* Weisslicher Grund statt des Leaflet-Grau: die Basiskarte wird unter
+   einer Gebietsebene blasser geschaltet (siehe basisDimmen), und ein
+   grauer Grund darunter machte das Ergebnis schmutzig statt leicht. */
+/* Die Kartenabschnitte sind bewusst schmaler als die uebrige Seite. Links und
+   rechts bleibt ein Rand, ueber dem das Mausrad die SEITE scrollt — nur ueber
+   der Karte selbst zoomt es. Deshalb braucht es keinen Klick mehr, um das Rad
+   freizuschalten. Wird diese Begrenzung aufgehoben, muss scrollWheelZoom in
+   karte() zurueck auf false, sonst bleibt man beim Scrollen in der Karte
+   haengen.
+   Seit 04.12.2026 (DB29) ist die Breite nicht mehr fest, sondern skaliert:
+   86vw laesst auf JEDER Fenstergroesze rund 7 % der Breite je Seite frei —
+   der Scrollrand waechst also mit dem Schirm mit, statt bei 1 030 px stehen
+   zu bleiben. Die Obergrenze 1 276 px ist der Satzspiegel (.innen, 1 340 px)
+   minus der Polsterung von .section (2 x 32 px); mehr gibt die Seite nicht
+   her. Vorher war die Karte auf grossen Schirmen unnoetig klein und auf
+   Fenstern um 1 100 px griff schon das Sicherheitsnetz radPruefen(). */
+.section.karte{max-width:min(1276px,86vw);margin-left:auto;margin-right:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:15px}
+.chartbox{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--schatten);padding:15px 17px 13px}
+.chartbox h3{margin:0 0 3px;font-size:.8438rem;font-weight:650;letter-spacing:-.01em}
+.chartbox p.hint{margin:0 0 11px;font-size:.7188rem;color:var(--muted);line-height:1.45}
+.chartbox .wrap{position:relative;height:300px}
+.bar{display:flex;align-items:center;gap:9px;margin:5px 0;font-size:.75rem}
+.bar .nm{flex:0 0 190px;color:var(--text);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.bar .tr{flex:1;background:#eaeef3;border-radius:5px;height:16px;overflow:hidden}
+.bar .fl{height:100%;border-radius:5px}
+.bar .vl{flex:0 0 112px;text-align:right;color:var(--muted)}
+
+/* ---------- Kennwert-Kacheln (Lagemasze) ------------------------------------ */
+.werte{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));
+  gap:1px;background:var(--border)}
+.werte .w{background:#fff;padding:12px 14px}
+.werte .w b{display:block;font-size:1.1875rem;font-weight:700;color:var(--accent-tief);
+  line-height:1.2;letter-spacing:-.015em}
+.werte .w span{display:block;font-size:.6875rem;color:var(--muted);margin-top:2px;
+  line-height:1.35}
+.werte .w.mittig{background:#f7fafa}
+
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:12px 16px;
+  border-bottom:1px solid var(--border);background:#fafbfd}
+.toolbar input[type=search]{flex:1;min-width:200px;padding:8px 12px;font-size:.8125rem;
+  border:1px solid var(--border);border-radius:8px;font-family:inherit;
+  background:#fff;transition:border-color .13s,box-shadow .13s}
+.toolbar input[type=search]:focus{outline:0;border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(0,128,128,.13)}
+.chip{font-size:.75rem;padding:5px 11px;border:1px solid var(--border);border-radius:999px;
+  background:#fff;cursor:pointer;user-select:none;display:inline-flex;align-items:center;
+  gap:6px;transition:opacity .13s,box-shadow .13s}
+.chip:hover{box-shadow:0 1px 5px rgba(16,24,40,.1)}
+.chip.aus{opacity:.36}
+.chip .pt{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip .n{color:var(--muted)}
+.treffer{font-size:.75rem;color:var(--muted);padding:0 16px 10px;background:#fafbfd;
+  border-bottom:1px solid var(--border)}
+/* Umschalter fuer die Einfaerbung. */
+.umschalter{display:flex;gap:4px;flex-wrap:wrap;align-items:center;
+  font-size:.7188rem;color:var(--muted)}
+.umschalter button{border:1px solid var(--border);background:#fff;color:var(--muted);
+  padding:4px 10px;border-radius:999px;font:inherit;cursor:pointer;transition:all .13s}
+.umschalter button:hover{border-color:var(--accent);color:var(--accent)}
+.umschalter button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);
+  color:#fff;font-weight:600}
+/* Ortsvorschlaege unter dem Suchfeld. */
+.ortsliste{position:absolute;z-index:1200;left:0;right:0;top:100%;margin-top:4px;
+  background:#fff;border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 12px 30px rgba(16,24,40,.16);overflow:hidden;max-height:240px;
+  overflow-y:auto}
+.ortsliste[hidden]{display:none}
+.ortsliste button{display:flex;width:100%;gap:8px;align-items:baseline;border:0;
+  background:none;text-align:left;padding:7px 12px;font:inherit;font-size:.7812rem;
+  cursor:pointer}
+.ortsliste button:hover,.ortsliste button.aktiv{background:#eaf5f5}
+.ortsliste .art{font-size:.6562rem;color:var(--muted);margin-left:auto;flex:none}
+.suchfeld-huelle{position:relative;flex:1;min-width:220px}
+/* Flaechenbeschriftung der Gebietsebenen. */
+.gebiet-label{display:flex;justify-content:center;align-items:center;pointer-events:none}
+.gebiet-label i{font:650 11.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  font-style:normal;color:#1e293b;white-space:nowrap;text-align:center;
+  background:rgba(255,255,255,.82);border-radius:6px;padding:2px 7px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+.gebiet-label span{display:block;font-weight:500;font-size:10px;color:#475569}
+
+table.t{width:100%;border-collapse:collapse;font-size:.7812rem}
+table.t th,table.t td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+table.t th{background:#fafbfd;font-weight:650;font-size:.6875rem;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+table.t tbody tr:hover{background:#f7fafa}
+table.t tbody tr:last-child td{border-bottom:0}
+table.t td.n,table.t th.n{text-align:right}
+table.t tr.summe td{background:#f3f7f7;font-weight:650;border-top:1px solid var(--border)}
+.fuss-notiz{padding:13px 16px;font-size:.75rem;color:var(--muted);line-height:1.6;
+  border-top:1px solid var(--border);background:#fafbfd}
+.vorbehalt-box{padding:13px 16px;font-size:.7812rem;line-height:1.6;
+  border-left:3px solid var(--tan);background:#fffdf7}
+.fuss{padding:13px 16px;font-size:.75rem;color:var(--muted);line-height:1.6;
+  border-top:1px solid var(--border);background:#fafbfd}
+.fuss code{font-size:.7188rem;background:#eef2f5;padding:1px 5px;border-radius:4px}
+.offen{border-left:3px solid var(--rust);background:#fff9f7}
+.offen li{margin:8px 0;font-size:.7812rem;line-height:1.6}
+.leaflet-popup-content{font-size:.7812rem;line-height:1.5;max-height:340px;overflow:auto}
+.leaflet-popup-content b{color:var(--accent)}
+.leaflet-popup-content table{border-collapse:collapse;margin-top:5px}
+.leaflet-popup-content td{padding:2px 6px 2px 0;vertical-align:top}
+.leaflet-popup-content td:first-child{color:var(--muted);white-space:nowrap}
+.legende{background:#fff;padding:9px 12px;border-radius:8px;font-size:.7188rem;
+  line-height:1.6;box-shadow:0 2px 10px rgba(0,0,0,.22);max-width:235px}
+.legende b{display:block;margin-bottom:4px;font-size:.6875rem;text-transform:uppercase;
+  letter-spacing:.04em;color:var(--muted)}
+.legende span.s{display:inline-block;width:14px;height:4px;margin-right:6px;
+  vertical-align:middle;border-radius:2px}
+.legende span.p{display:inline-block;width:10px;height:10px;margin-right:6px;
+  vertical-align:middle;border-radius:50%}
+.legende i{display:inline-block;width:14px;height:10px;margin-right:6px;
+  vertical-align:middle;border-radius:2px;border:1px solid rgba(15,23,42,.12)}
+
+/* ---------- Begrueszungsfenster: Folienfolge (DB35) ------------------------ */
+/* Dashboard bleibt dahinter sichtbar (Wunsch aus den Statistiknotizen).
+   Seit DB35 ist es kein Textblock mehr, sondern sechs Folien, durch die man
+   sich klickt — Wunsch von Andreas: "ein wenig wie beim Spotify Wrapped oder
+   Instagram", popkulturell im Aufbau, sachlich im Wortlaut. Weitergeschaltet
+   wird NUR per Klick (Entscheidung von Andreas); von allein laeuft allein der
+   Flug auf seiner Folie. */
+.intro-hg{position:fixed;inset:0;z-index:4000;background:rgba(10,16,28,.58);
+  backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;
+  padding:24px;overflow:auto}
+.intro-hg[hidden]{display:none}
+.intro{background:#fff;border-radius:18px;max-width:640px;width:100%;
+  box-shadow:0 28px 70px rgba(15,23,42,.4);overflow:hidden;
+  display:flex;flex-direction:column}
+.intro .oben{position:relative;isolation:isolate;display:flex;gap:16px;
+  align-items:center;padding:30px 26px 22px;color:#fff;background:#0f172a}
+.intro .oben:before{content:"";position:absolute;inset:0;z-index:-2;
+  background:url("bilder/titelbild.jpg") center 60%/cover no-repeat}
+.intro .oben:after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,rgba(9,14,26,.94),rgba(12,20,36,.6))}
+.intro .oben img{width:56px;height:auto;border-radius:12px;background:#fff;padding:4px;
+  box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.intro .oben h2{margin:0 0 3px;font-size:1.1875rem;font-weight:680;
+  text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.intro .oben p{margin:0;font-size:.7812rem;color:#d3dbe6;
+  text-shadow:0 1px 10px rgba(0,0,0,.5)}
+/* Eine Leiste je Folie, wie bei den Stories — sie laufen nicht von allein
+   voll, sondern zeigen nur, wie weit man ist. */
+.intro .leisten{position:absolute;left:26px;right:26px;top:12px;z-index:1;
+  display:flex;gap:4px}
+.intro .leisten i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.26);
+  transition:background .25s}
+.intro .leisten i.an{background:var(--accent)}
+
+/* Die Buehne hat eine Mindesthoehe, damit das Fenster beim Blaettern nicht
+   springt. Immer genau eine Folie sichtbar. */
+.intro .buehne{position:relative;padding:22px 26px 4px;min-height:322px}
+.intro .folie{display:none}
+.intro .folie.an{display:block}
+@keyframes folieAuf{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* "Die Infos kommen Stueck fuer Stueck": jedes .stueck faedelt sich mit
+   eigener Verzoegerung ein, --i ist die Position. */
+.intro .folie.an .stueck{animation:folieAuf .46s both;
+  animation-delay:calc(var(--i,0) * .15s)}
+.intro .ueber{margin:0 0 4px;font-size:.6875rem;font-weight:680;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--accent)}
+.intro .gross{margin:0;font-size:2.5rem;line-height:1.02;font-weight:730;
+  letter-spacing:-.025em;color:var(--accent-tief);font-variant-numeric:tabular-nums}
+.intro .gross .eh{font-size:1.0625rem;font-weight:650;letter-spacing:0;
+  color:var(--muted);margin-left:5px}
+.intro .dazu{margin:3px 0 0;font-size:.9375rem;font-weight:620;color:var(--ink)}
+.intro p.txt{margin:13px 0 0;font-size:.8125rem;line-height:1.65}
+.intro p.txt:first-child{margin-top:0}
+.intro .kicker{margin:0;font-size:1.3125rem;line-height:1.35;font-weight:650;
+  letter-spacing:-.01em}
+.intro .zahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(162px,1fr));
+  gap:10px;margin:14px 0 0}
+.intro .z{background:#f6f9fa;border:1px solid var(--border);border-radius:10px;
+  padding:11px 13px}
+.intro .z b{display:block;font-size:1.1875rem;color:var(--accent-tief);line-height:1.15;
+  font-weight:700;font-variant-numeric:tabular-nums}
+.intro .z span{font-size:.6875rem;color:var(--muted)}
+/* Vorbehalte gehoeren auf dieselbe Folie wie die Zahl, nicht ans Ende. */
+.intro .vorbehalt{margin:14px 0 0;padding:9px 13px;background:#f7f8fa;
+  border-left:3px solid #cbd5e1;border-radius:0 8px 8px 0;font-size:.6875rem;
+  line-height:1.6;color:var(--muted)}
+.intro .warn{background:#fbf9ff;border:1px solid #e0d8fe;border-radius:10px;
+  padding:11px 13px;font-size:.7812rem;line-height:1.6;color:#4c3d8f;margin:14px 0 0}
+
+/* Steuerleiste unten: Zurueck — Zaehler — Weiter. */
+.intro .steuer{display:flex;align-items:center;gap:12px;
+  padding:14px 26px 18px;border-top:1px solid var(--border);background:#fff}
+.intro .los{flex:1;padding:12px;border:0;border-radius:10px;
+  background:var(--accent);color:#fff;font:650 .875rem/1 inherit;cursor:pointer;
+  transition:background .14s}
+.intro .los:hover{background:var(--accent-tief)}
+.intro .los[hidden]{display:none}
+.intro .still{background:none;border:0;padding:8px 2px;color:var(--muted);
+  font:600 .75rem/1 inherit;cursor:pointer;white-space:nowrap}
+.intro .still:hover{color:var(--accent-tief)}
+.intro .still[hidden]{display:none}
+.intro .zaehler{font-size:.6875rem;color:var(--muted);font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+
+/* ---------- Flug durch die Republik (DB34/DB35) ---------------------------- */
+/* Kleine Karte auf Folie 3, die die vier aeuszersten Maszanahmen abfliegt und
+   dabei die Gemeinden mit Meldung als Nadeln fallen laeszt. Feste Hoehe ueber
+   aspect-ratio, damit beim Laden nichts springt. Seit DB36 16/10 statt 16/8:
+   der Vorbehalt unter der Karte ist weggefallen (Entscheidung von Andreas,
+   07.12.), dessen Platz bekommt die Karte. Die Folie bleibt dadurch so hoch
+   wie vorher, das Fenster muss nicht scrollen. */
+.flug{position:relative;margin:12px 0 0;border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;background:#eef1f5}
+.flug-karte{width:100%;aspect-ratio:16/10;min-height:200px}
+.flug .leaflet-container{background:#eef1f5;font:inherit}
+.flug .leaflet-control-attribution{font-size:.5625rem;background:rgba(255,255,255,.72);
+  padding:1px 5px}
+.flug-band{position:absolute;top:10px;left:10px;z-index:500;
+  background:rgba(15,23,42,.84);color:#fff;border-radius:999px;padding:4px 11px;
+  font-size:.6875rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase;
+  opacity:0;transition:opacity .35s;pointer-events:none}
+.flug-band.an{opacity:1}
+/* Sitzt ueber der Kartenmitte — flyTo zentriert genau auf den Eckpunkt. */
+.flug-marke{position:absolute;left:50%;top:50%;z-index:500;
+  transform:translate(-50%,-135%) scale(.92);transform-origin:50% 100%;
+  background:#fff;border-radius:10px;padding:7px 12px;text-align:center;
+  box-shadow:0 6px 20px rgba(15,23,42,.3);opacity:0;pointer-events:none;
+  white-space:nowrap;transition:opacity .3s,transform .3s}
+.flug-marke.an{opacity:1;transform:translate(-50%,-150%) scale(1)}
+.flug-marke[hidden]{display:none}
+.flug-marke b{display:block;font-size:.875rem;color:var(--accent-tief);line-height:1.2}
+.flug-marke span{font-size:.6875rem;color:var(--muted)}
+.flug-marke:after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;
+  border:6px solid transparent;border-top-color:#fff}
+.flug-punkt{width:13px;height:13px;border-radius:50%;background:var(--accent);
+  border:2px solid #fff;box-shadow:0 0 0 0 rgba(0,128,128,.5)}
+.flug-punkt.puls{animation:flugpuls 1.3s ease-out 2}
+@keyframes flugpuls{to{box-shadow:0 0 0 24px rgba(0,128,128,0)}}
+.flug-knopf{position:absolute;right:10px;bottom:10px;z-index:500;
+  background:rgba(255,255,255,.93);border:1px solid var(--border);border-radius:999px;
+  padding:4px 11px;font:600 .6875rem/1 inherit;color:var(--muted);cursor:pointer}
+.flug-knopf:hover{color:var(--accent-tief);border-color:var(--accent)}
+.flug-knopf[hidden]{display:none}
+/* Die Nadeln: fallen von oben ins Bild, sobald ihre Gemeinde in den
+   Kartenausschnitt geraet. Die Drehung steckt in der Form (Tropfen), deshalb
+   muss sie in jedem Schritt der Animation mitgeschrieben werden. */
+.nadel{width:12px;height:12px;background:var(--accent);border:1.5px solid #fff;
+  border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  box-shadow:0 2px 5px rgba(15,23,42,.32)}
+.nadel.faellt{animation:nadelfall .55s cubic-bezier(.34,1.25,.64,1) both}
+@keyframes nadelfall{
+  from{opacity:0;transform:translateY(-44px) rotate(-45deg) scale(.45)}
+  72%{opacity:1;transform:translateY(3px) rotate(-45deg) scale(1.08)}
+  to{opacity:1;transform:translateY(0) rotate(-45deg) scale(1)}
+}
+/* Waehrend des Flugs steht nur der Satzteil zur laufenden Bewegung da; die
+   uebrigen sind gar nicht zu sehen statt blasz (Wunsch von Andreas, DB36:
+   "es soll immer nur der jeweilige satz zur jeweiligen bewegung gezeigt
+   werden"). Dazu liegen alle Teile uebereinander in einem Kasten, dessen
+   Hoehe das Skript vorher am vollstaendigen Satz misst — sonst springt die
+   Karte beim Umschalten nach unten. opacity:0 statt display:none, damit
+   Vorlesewerkzeuge den ganzen Satz von Anfang an lesen koennen. */
+.intro p.spanne{margin:12px 0 0;position:relative}
+.intro p.spanne.laeuft .t{position:absolute;left:0;top:50%;width:100%;
+  opacity:0;transform:translateY(calc(-50% + 7px));pointer-events:none;
+  transition:opacity .3s,transform .3s}
+.intro p.spanne.laeuft .t.an{opacity:1;transform:translateY(-50%)}
+@media (prefers-reduced-motion:reduce){
+  .flug-marke,.flug-band,.intro p.spanne.laeuft .t,
+  .intro .leisten i{transition:none}
+  .flug-punkt.puls,.nadel.faellt,.intro .folie.an .stueck{animation:none}
+}
+
+/* ---------- Fusz ------------------------------------------------------------ */
+.logoleiste{padding:26px 32px 32px;background:#fff;border-top:1px solid var(--border);
+  text-align:center}
+.logoleiste img{max-width:min(100%,880px);height:auto}
+.logoleiste .lizenz{margin-top:16px;font-size:.6875rem;color:var(--muted);line-height:1.7;
+  max-width:900px;margin-left:auto;margin-right:auto}
+footer{padding:24px 32px 40px;font-size:.7188rem;color:var(--muted);line-height:1.7}
+footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875rem}
+
+@media (max-width:640px){
+  .section,.kpi-row{padding-left:15px;padding-right:15px}
+  header.held .innen{padding:20px 15px 18px}
+  .leiste .innen{padding:0 10px}
+  header h1{font-size:1.25rem}
+  .bar .nm{flex-basis:118px}.bar .vl{flex-basis:88px}
+}
+</style>
+</head>
+<body>
+<header class="held"><div class="bild"></div><div class="schleier"></div><div class="innen"><div class="kopfzeile"><img src="bilder/moveon2_logo.png" alt="MoveOn2"><div class="txt"><h1>MoveOn2 &ndash; Arbeitsstand der Maßnahmenerhebung</h1><p>Radverkehrsmaßnahmen aus der Kommunalumfrage und den Datenlieferungen, abgeglichen mit OpenStreetMap</p></div><button class="info-knopf" id="info-auf" title="Was ist das hier?" aria-label="Erläuterung öffnen">i</button></div>
+<div class="stand"><b>Stand 07.12.2026.</b> Streckenmaßnahmen sind vollständig geprüft (alle acht Bündel, Stand 02.12.2026). Die Abstellanlagen sind unveränderte Umfrageangaben und noch nicht geprüft. Der OSM-Vergleichsstand ist der 14.09.2026.</div></div><div class="bildnachweis">Titelbild der Umfrage</div></header>
+<nav class="leiste"><div class="innen"><span class="marke">MoveOn2</span><a href="#karte-strecken">Strecken</a><a href="#karte-punkte">Abstellanlagen</a><a href="#verteilungen">Verteilung</a><a href="#laenge">Länge</a><a href="#normierung">Je Einwohner</a><a href="#groesse">Gemeindegröße</a><a href="#steckbrief">Steckbrief</a><a href="#sul">Stadt und Land</a><a href="#struktur">Siedlungsstruktur</a><a href="#kmzahl">Kilometerzahl</a><a href="#offen">Offen</a></div></nav>
+<div class="innen">
+<div class="kpi-row">
+<div class="kpi "><div class="label">Gezeichnete Objekte</div><div class="val">2.958</div><div class="sub">alles Eingegangene: Strecken, Abstellanlagen, Beschilderung</div></div>
+<div class="kpi "><div class="label">Streckenmaßnahmen</div><div class="val">930</div><div class="sub">geprüft und OSM-Kanten zugeordnet</div></div>
+<div class="kpi "><div class="label">Belastbare Länge</div><div class="val">988,04 km</div><div class="sub">Maßnahmenlänge &middot; Netzlänge 981,47 km, wenn jeder Meter nur einmal zählt</div></div>
+<div class="kpi "><div class="label">Stadt&nbsp;und&nbsp;Land</div><div class="val">81,2&nbsp;%</div><div class="sub">der belastbaren Länge &middot; 801,95 km von 988,04 km</div></div>
+<div class="kpi "><div class="label">Abstellanlagen</div><div class="val">1.227</div><div class="sub">Standorte &middot; 22.736 Stellplätze auf 1.030 mit Angabe &middot; ungeprüft</div></div>
+<div class="kpi "><div class="label">Gemeinden</div><div class="val">575</div><div class="sub">mit mindestens einer Maßnahme &middot; in 224 von 401 Kreisen &middot; nicht die Rücklaufquote</div></div>
+<div class="kpi "><div class="label">Berücksichtigte Antworten</div><div class="val">703</div><div class="sub">Antworten, aus denen mindestens ein Objekt in die Auswertung eingegangen ist &ndash; Fragebögen und Lieferungen, eine Verwaltung kann mehrfach melden</div></div>
+</div>
+<div class="section karte"><h2 id="karte-strecken"><img class="pikto" src="bilder/pikto_strecken.png" alt="">Streckenmaßnahmen<span class="note">853 Maßnahmen auf der Karte</span><span class="umschalter" id="farbe-st">Einfärben nach:</span></h2><div class="card">
+<div class="toolbar"><span class="suchfeld-huelle"><input type="search" id="q-st" style="width:100%" placeholder="Suchen: Ort, Straße, Kennung, Projektname, Förderkennzeichen, BALM-Nummer …"><span class="ortsliste" id="orte-st" hidden></span></span><span id="chips-st"></span><span class="umschalter" id="gebiet-st">Gebiete:</span><span class="umschalter" id="flaeche-st">Flächenwert:</span></div><div class="treffer" id="tr-st"></div><div id="map-st" class="map"></div><div style="padding:10px 16px;font-size:.7188rem;color:var(--muted);border-top:1px solid var(--border);line-height:1.5">Auf der Karte liegen 853 der 930 geprüften Maßnahmen — und zwar genau die, die in die Längensumme zählen. Die übrigen 77 fehlen aus zwei Gründen: 68 sind Brücken- oder Bauwerksmaßnahmen bzw. zu kurz gezeichnet und zählen nicht in die Längensumme; 9 haben gar keine Geometrie — gezeichnet und geprüft, aber in OSM (Stand 14.09.2026) gibt es den Weg nicht, und es wurde bewusst nichts in OSM ergänzt. Beide Gruppen stehen weiter in den Kennzahlen und Tabellen dieser Seite, die zweite mit 0 km.</div></div></div>
+<div class="section karte"><h2 id="karte-punkte"><img class="pikto" src="bilder/pikto_abstellanlagen.png" alt="">Abstellanlagen<span class="note">1.227 Standorte &middot; Größe = Stellplätze</span><span class="umschalter" id="farbe-pk">Einfärben nach:</span></h2>
+<div class="card" style="border-left:3px solid var(--violet)"><div style="padding:11px 16px;font-size:.7812rem;background:#faf8ff;border-bottom:1px solid var(--border);line-height:1.55"><b style="color:var(--violet)">Noch nicht geprüft.</b> unveränderte Umfrageangaben, noch nicht geprüft. Die Kapazität gehört zum Standort, nicht zur Maßnahme (geprüft: bei 93 von 109 mehrteiligen Maßnahmen unterscheiden sich die Werte je Standort).</div><div class="toolbar"><span class="suchfeld-huelle"><input type="search" id="q-pk" style="width:100%" placeholder="Suchen: Ort, Kennung, Typ, Bundesland …"><span class="ortsliste" id="orte-pk" hidden></span></span><span id="chips-pk"></span><span class="umschalter" id="gebiet-pk">Gebiete:</span><span class="umschalter" id="flaeche-pk">Flächenwert:</span></div><div class="treffer" id="tr-pk"></div><div id="map-pk" class="map"></div></div></div>
+<div class="section"><h2 id="verteilungen">Verteilungen<span class="note">nur Maßnahmen, die in die Längensumme zählen</span></h2><div class="grid2">
+<div class="chartbox"><h3>Länge je Bundesland</h3><p class="hint">belastbare Länge in km, Maßnahmenzahl in Klammern</p><div id="c-bl-km"></div></div>
+<div class="chartbox"><h3>Länge je Maßnahmentyp</h3><p class="hint">nach der projektweiten Typharmonisierung</p><div id="c-typ-km"></div></div>
+<div class="chartbox"><h3>Länge je Fertigstellungsjahr</h3><p class="hint">nach Datum der Nutzungsfreigabe</p><div id="c-jahr-km"></div></div>
+<div class="chartbox"><h3>Bearbeitungsstand</h3><p class="hint">alle 930 gematchten Maßnahmen, auch die nicht zählenden</p><div id="c-stand"></div></div>
+<div class="chartbox"><h3>Abstellanlagen je Bundesland</h3><p class="hint">Standorte und Stellplätze &middot; noch nicht geprüft</p><div id="c-pk-bl"></div></div>
+<div class="chartbox"><h3>Abstellanlagen je Art</h3><p class="hint">Angaben der Kommunen, unverändert</p><div id="c-pk-typ"></div></div>
+</div></div>
+<div class="section"><h2 id="laenge">Wie lang ist eine Maßnahme?<span class="note">861 Maßnahmen in der Längensumme</span></h2>
+<div class="card"><div class="werte">
+<div class="w mittig"><b>756 m</b><span>Median</span></div>
+<div class="w"><b>1.148 m</b><span>Mittelwert</span></div>
+<div class="w"><b>387 &ndash; 1.488 m</b><span>mittlere Hälfte (Q1&ndash;Q3)</span></div>
+<div class="w"><b>2.552 m</b><span>neun von zehn kürzer als</span></div>
+<div class="w"><b>11.844 m</b><span>längste Maßnahme</span></div>
+<div class="w mittig"><b>35,1&nbsp;%</b><span>der Länge liegt in den 86 längsten</span></div>
+</div><div style="padding:15px 17px 6px"><h3 style="margin:0 0 3px;font-size:.8438rem;font-weight:650">Maßnahmen nach Längenklasse</h3><p class="hint" style="margin:0 0 11px;font-size:.7188rem;color:var(--muted)">Kilometer je Klasse, Zahl der Maßnahmen in Klammern. Die Klassen sind nicht gleich breit, sondern etwa logarithmisch gestuft.</p><div id="c-lk"></div></div>
+<div class="fuss-notiz">Endliste, laenge_in_summe_m über die 861 Maßnahmen, die in die Längensumme zählen. Zum Vergleich die gezeichneten Linien vor dem Matching: Median 672 m, Mittelwert 1.060 m über 930 Maßnahmen.</div></div></div>
+<div class="section"><h2 id="normierung">Je Einwohner und je Fläche<span class="note">bundesweit 11,8 m je 1.000 Einwohner</span></h2>
+<p class="vorspann">Absolute Kilometer sagen wenig: Nordrhein-Westfalen hat 18 Millionen Einwohner, das Saarland eine. Deshalb hier beides &ndash; die erhobene Länge je 1.000 Einwohner und je Quadratkilometer.<br><b style="color:var(--rust)">Normiert wird die ERHOBENE Länge, nicht der Radwegebestand. Ein niedriger Wert heißt nicht wenig Radinfrastruktur, sondern wenig gemeldete Maßnahmen — die Umfrage ist keine Bestandsaufnahme. Die Werte messen die ERHEBUNG, nicht die Radverkehrsförderung eines Landes.</b></p>
+<div class="grid2" style="margin-bottom:15px"><div class="chartbox"><h3>Erhobene Länge je 1.000 Einwohner</h3><p class="hint">in Metern &middot; Zahl der Maßnahmen in Klammern</p><div id="c-norm-ew"></div></div><div class="chartbox"><h3>Erhobene Länge je Quadratkilometer</h3><p class="hint">in Metern &middot; Stadtstaaten liegen erwartbar weit vorn</p><div id="c-norm-fl"></div></div></div>
+<div class="card"><table class="t"><thead><tr><th>Land</th><th class="n">km</th><th class="n">Einwohner</th><th class="n">km&sup2;</th><th class="n">m je 1.000 EW</th><th class="n">m je km&sup2;</th><th class="n">Stellplätze</th><th class="n">je 1.000 EW</th></tr></thead><tbody>
+<tr><td>Nordrhein-Westfalen</td><td class="n">278,38</td><td class="n">17.986.214</td><td class="n">34.112</td><td class="n"><b>15,5</b></td><td class="n">8,16</td><td class="n">4.895</td><td class="n">0,30</td></tr>
+<tr><td>Bayern</td><td class="n">159,18</td><td class="n">13.245.503</td><td class="n">70.541</td><td class="n"><b>12,0</b></td><td class="n">2,26</td><td class="n">4.659</td><td class="n">0,40</td></tr>
+<tr><td>Baden-Württemberg</td><td class="n">126,46</td><td class="n">11.238.761</td><td class="n">35.748</td><td class="n"><b>11,3</b></td><td class="n">3,54</td><td class="n">5.584</td><td class="n">0,50</td></tr>
+<tr><td>Berlin</td><td class="n">110,84</td><td class="n">3.700.577</td><td class="n">891</td><td class="n"><b>30,0</b></td><td class="n">124,38</td><td class="n">0</td><td class="n">0,00</td></tr>
+<tr><td>Brandenburg</td><td class="n">70,34</td><td class="n">2.551.889</td><td class="n">29.654</td><td class="n"><b>27,6</b></td><td class="n">2,37</td><td class="n">3.234</td><td class="n">1,30</td></tr>
+<tr><td>Schleswig-Holstein</td><td class="n">63,93</td><td class="n">2.958.519</td><td class="n">15.804</td><td class="n"><b>21,6</b></td><td class="n">4,05</td><td class="n">2.421</td><td class="n">0,80</td></tr>
+<tr><td>Sachsen</td><td class="n">40,60</td><td class="n">4.026.599</td><td class="n">18.450</td><td class="n"><b>10,1</b></td><td class="n">2,20</td><td class="n">24</td><td class="n">0,00</td></tr>
+<tr><td>Niedersachsen</td><td class="n">37,42</td><td class="n">8.000.826</td><td class="n">47.710</td><td class="n"><b>4,7</b></td><td class="n">0,78</td><td class="n">774</td><td class="n">0,10</td></tr>
+<tr><td>Hessen</td><td class="n">31,66</td><td class="n">6.278.594</td><td class="n">21.116</td><td class="n"><b>5,0</b></td><td class="n">1,50</td><td class="n">522</td><td class="n">0,10</td></tr>
+<tr><td>Rheinland-Pfalz</td><td class="n">26,80</td><td class="n">4.123.022</td><td class="n">19.858</td><td class="n"><b>6,5</b></td><td class="n">1,35</td><td class="n">134</td><td class="n">0,00</td></tr>
+<tr><td>Thüringen</td><td class="n">22,02</td><td class="n">2.078.946</td><td class="n">16.202</td><td class="n"><b>10,6</b></td><td class="n">1,36</td><td class="n">8</td><td class="n">0,00</td></tr>
+<tr><td>Hamburg</td><td class="n">12,89</td><td class="n">1.869.473</td><td class="n">755</td><td class="n"><b>6,9</b></td><td class="n">17,07</td><td class="n">0</td><td class="n">0,00</td></tr>
+<tr><td>Mecklenburg-Vorpommern</td><td class="n">4,31</td><td class="n">1.573.685</td><td class="n">23.295</td><td class="n"><b>2,7</b></td><td class="n">0,19</td><td class="n">0</td><td class="n">0,00</td></tr>
+<tr><td>Saarland</td><td class="n">1,66</td><td class="n">1.007.342</td><td class="n">2.572</td><td class="n"><b>1,6</b></td><td class="n">0,65</td><td class="n">481</td><td class="n">0,50</td></tr>
+<tr><td>Bremen</td><td class="n">0,85</td><td class="n">706.915</td><td class="n">420</td><td class="n"><b>1,2</b></td><td class="n">2,02</td><td class="n">0</td><td class="n">0,00</td></tr>
+<tr><td>Sachsen-Anhalt</td><td class="n">0,70</td><td class="n">2.120.252</td><td class="n">20.555</td><td class="n"><b>0,3</b></td><td class="n">0,03</td><td class="n">0</td><td class="n">0,00</td></tr>
+<tr class="summe"><td>Deutschland</td><td class="n">988,04</td><td class="n">83.467.117</td><td class="n">357.684</td><td class="n">11,8</td><td class="n">2,76</td><td class="n">22.736</td><td class="n">0,30</td></tr>
+</tbody></table><div class="fuss-notiz">Einwohnerzahl und Katasterfläche: VG250-EW (BKG), Gebietsstand und Einwohnerstand 31.12.2025, geladen am 03.12.2026, verknüpft über den Gemeindeschlüssel Auf der Karte lassen sich dieselben Werte über <b>Flächenwert</b> auf die Kreise und Gemeinden umschalten.</div></div></div>
+<div class="section"><h2 id="groesse">Nach Gemeindegröße<span class="note">Abdeckung und Längenanteil je Klasse</span></h2>
+<p class="vorspann">Die Abdeckung ist der Anteil der Gemeinden einer Klasse, in denen mindestens eine gemeldete Maßnahme LIEGT — keine Rücklaufquote. Große Städte sind erwartbar höher abgedeckt: sie haben mehr Projekte und eigene Stellen, die auf eine Umfrage antworten können. Bemerkenswert ist deshalb die andere Richtung: über die Hälfte der erhobenen Länge liegt in Gemeinden unter 20.000 Einwohnern.</p>
+<div class="card"><table class="t"><thead><tr><th>Einwohner der Gemeinde</th><th class="n">Gemeinden bundesweit</th><th class="n">davon mit Maßnahme</th><th class="n">Abdeckung</th><th class="n">km</th><th class="n">Anteil an der Länge</th><th class="n">Median je Gemeinde</th><th class="n">m je 1.000 EW</th></tr></thead><tbody>
+<tr><td>unter 5.000</td><td class="n">8.004</td><td class="n">156</td><td class="n"><b>1,9&nbsp;%</b></td><td class="n">196,57</td><td class="n">19,9&nbsp;%</td><td class="n">0,96 km</td><td class="n">17,1</td></tr>
+<tr><td>5.000 bis 20.000</td><td class="n">2.231</td><td class="n">236</td><td class="n"><b>10,6&nbsp;%</b></td><td class="n">336,53</td><td class="n">34,1&nbsp;%</td><td class="n">1,20 km</td><td class="n">15,3</td></tr>
+<tr><td>20.000 bis 50.000</td><td class="n">509</td><td class="n">111</td><td class="n"><b>21,8&nbsp;%</b></td><td class="n">210,81</td><td class="n">21,3&nbsp;%</td><td class="n">1,26 km</td><td class="n">13,7</td></tr>
+<tr><td>50.000 bis 100.000</td><td class="n">116</td><td class="n">39</td><td class="n"><b>33,6&nbsp;%</b></td><td class="n">70,28</td><td class="n">7,1&nbsp;%</td><td class="n">1,43 km</td><td class="n">8,9</td></tr>
+<tr><td>100.000 bis 500.000</td><td class="n">64</td><td class="n">26</td><td class="n"><b>40,6&nbsp;%</b></td><td class="n">30,56</td><td class="n">3,1&nbsp;%</td><td class="n">0,85 km</td><td class="n">2,5</td></tr>
+<tr><td>500.000 und mehr</td><td class="n">15</td><td class="n">7</td><td class="n"><b>46,7&nbsp;%</b></td><td class="n">143,30</td><td class="n">14,5&nbsp;%</td><td class="n">7,16 km</td><td class="n">9,8</td></tr>
+<tr class="summe"><td>zusammen</td><td class="n">10.939</td><td class="n">575</td><td class="n">5,3&nbsp;%</td><td class="n">988,04</td><td class="n">100,0&nbsp;%</td><td class="n">&mdash;</td><td class="n">11,8</td></tr>
+</tbody></table><div class="fuss-notiz">Einwohnerzahl je Gemeinde aus VG250-EW (BKG, 31.12.2025), Klassen nach der amtlichen Staffelung des Statistischen Bundesamtes, auf sechs Klassen zusammengefasst. Vorbild der Darstellung: Ferster, Nelson, Manaugh, Beairsto, Laberee & Winters (2023), Environment and Planning B 50(9), Figure 1 — dort die Verteilung der Radinfrastruktur je Gemeindegrößenklasse für 657 kanadische Gemeinden.</div></div></div>
+<div class="section"><h2 id="steckbrief">Gemeinde-Steckbrief<span class="note">eintippen oder aus der Liste wählen</span></h2><div class="card"><div class="toolbar"><span class="suchfeld-huelle"><input type="search" id="q-sb" list="sb-liste" autocomplete="off" style="width:100%" placeholder="Gemeinde eintippen, z. B. Konstanz, Flensburg, Bedburg-Hau …"></span><datalist id="sb-liste"></datalist><span class="note" id="sb-zahl"></span></div><div id="sb-treffer" class="sb-treffer" hidden></div><div id="sb-inhalt" class="sb-leer">Noch keine Gemeinde gewählt.</div><div class="fuss">Angeboten werden die <b>575 Gemeinden</b> mit mindestens einer Maßnahme, die in die Längensumme zählt, oder einer Abstellanlage. Maßnahmen ohne Längensumme sind — wie auf den Karten — nicht enthalten; in 21 weiteren Gemeinden liegen ausschließlich solche Maßnahmen, sie fehlen hier deshalb. Einwohner und Katasterfläche: VG250-EW des BKG, Stand 31.12.2025. Raumtyp: RegioStaR7 (BMV, Gebietsstand 2020), Kreistyp: BBSR Bonn 2026. ⚠️ Die normierten Werte messen die <b>Erhebung</b>, nicht den Radwegebau — eine niedrige Zahl heißt, dass wenig gemeldet wurde.</div></div></div>
+<div class="section"><h2 id="sul">Förderprogramm Stadt und Land</h2><div class="card"><table class="t"><thead><tr><th>Woher die Angabe kommt</th><th class="n">Maßnahmen</th></tr></thead><tbody>
+<tr><td>Fragebogen (Selbstauskunft der Kommune)</td><td class="n">709</td></tr>
+<tr><td>Datenlieferung Berlin (Feld der Lieferung)</td><td class="n">132</td></tr>
+<tr><td>Datenlieferung Hamburg</td><td class="n">20</td></tr>
+</tbody></table></div></div>
+<div class="section"><h2 id="kmzahl">Welche Kilometerzahl gilt?<span class="note">noch zu entscheiden</span></h2><div class="card"><table class="t"><thead><tr><th>Stufe</th><th class="n">km</th><th>was sie bedeutet</th></tr></thead><tbody>
+<tr><td><b>Rohsumme aller Maßnahmen</b></td><td class="n">993,91</td><td>Summe laenge_m über alle Maßnahmen</td></tr>
+<tr><td><b>Belastbare Maßnahmenlänge</b></td><td class="n">988,04</td><td>die Zahl für Berichte: Maßnahmenlänge</td></tr>
+<tr><td><b>Netzlänge</b></td><td class="n">981,47</td><td>6,57 km gehören zu zwei Maßnahmen zugleich (66 Abschnitte, jeder von genau zwei). Nicht über die Spalte mehrfach_mit_anderer_massnahme_m rechnen: die steht in beiden Maßnahmen und wird sonst doppelt abgezogen.</td></tr>
+<tr><td><b>Gezeichnete Linien</b></td><td class="n">985,81</td><td>Summe der gezeichneten Linien vor dem Matching</td></tr>
+</tbody></table><div style="padding:12px 16px;font-size:.7812rem">Welche Zahl nach außen geht, ist noch zu entscheiden (Maßnahmenlänge oder Netzlänge).</div></div></div>
+<div class="section"><h2 id="struktur">Siedlungsstruktur: wo liegen die Maßnahmen?<span class="note">RegioStaR7 · BBSR-Kreistyp</span></h2><div class="card">
+<div class="vorbehalt-box">Die Verteilung misst, WO erhoben wurde, nicht wo gebaut wurde. Ein hoher Anteil eines Raumtyps heißt, dass Kommunen dieses Typs sich an der Umfrage beteiligt haben.</div>
+<table class="t"><thead><tr><th>RegioStaR7-Raumtyp</th><th class="n">Maßnahmen</th><th class="n">km</th><th class="n">Anteil km</th><th class="n">Abstell&shy;anlagen</th><th class="n">Gemeinden mit Erhebung</th><th class="n">Gemeinden bundesweit</th><th class="n">Abdeckung</th></tr></thead><tbody>
+<tr><td>Stadtregion – Metropole</td><td class="n">171</td><td class="n">143,3</td><td class="n">14,5&nbsp;%</td><td class="n">176</td><td class="n">8</td><td class="n">16</td><td class="n">50,0&nbsp;%</td></tr>
+<tr><td>Stadtregion – Regiopole und Großstadt</td><td class="n">46</td><td class="n">31,0</td><td class="n">3,1&nbsp;%</td><td class="n">127</td><td class="n">28</td><td class="n">66</td><td class="n">42,4&nbsp;%</td></tr>
+<tr><td>Stadtregion – Mittelstadt, städtischer Raum</td><td class="n">202</td><td class="n">214,2</td><td class="n">21,7&nbsp;%</td><td class="n">324</td><td class="n">158</td><td class="n">1.394</td><td class="n">11,3&nbsp;%</td></tr>
+<tr><td>Stadtregion – Kleinstädtischer, dörflicher Raum</td><td class="n">81</td><td class="n">108,8</td><td class="n">11,0&nbsp;%</td><td class="n">49</td><td class="n">76</td><td class="n">1.900</td><td class="n">4,0&nbsp;%</td></tr>
+<tr><td>Ländliche Region – Zentrale Stadt</td><td class="n">83</td><td class="n">60,5</td><td class="n">6,1&nbsp;%</td><td class="n">147</td><td class="n">31</td><td class="n">108</td><td class="n">28,7&nbsp;%</td></tr>
+<tr><td>Ländliche Region – Städtischer Raum</td><td class="n">186</td><td class="n">202,9</td><td class="n">20,5&nbsp;%</td><td class="n">199</td><td class="n">132</td><td class="n">1.151</td><td class="n">11,5&nbsp;%</td></tr>
+<tr><td>Ländliche Region – Kleinstädtischer, dörflicher Raum</td><td class="n">152</td><td class="n">227,3</td><td class="n">23,0&nbsp;%</td><td class="n">205</td><td class="n">163</td><td class="n">6.366</td><td class="n">2,6&nbsp;%</td></tr>
+<tr class="summe"><td><b>zusammen</b></td><td class="n">921</td><td class="n">988,0</td><td class="n">100,0&nbsp;%</td><td class="n">1.227</td><td class="n">596</td><td class="n">11.001</td><td class="n">5,4&nbsp;%</td></tr></tbody></table>
+<table class="t"><thead><tr><th>Siedlungsstruktureller Kreistyp (BBSR)</th><th class="n">Kreise mit Maßnahme</th><th class="n">Kreise bundesweit</th><th class="n">Abdeckung</th><th class="n">Maßnahmen</th><th class="n">km</th></tr></thead><tbody>
+<tr><td>Kreisfreie Großstadt</td><td class="n">30</td><td class="n">68</td><td class="n">44,1&nbsp;%</td><td class="n">205</td><td class="n">165,8</td></tr>
+<tr><td>Städtischer Kreis</td><td class="n">91</td><td class="n">131</td><td class="n">69,5&nbsp;%</td><td class="n">413</td><td class="n">406,8</td></tr>
+<tr><td>Ländlicher Kreis mit Verdichtungsansätzen</td><td class="n">55</td><td class="n">98</td><td class="n">56,1&nbsp;%</td><td class="n">184</td><td class="n">238,0</td></tr>
+<tr><td>Dünn besiedelter ländlicher Kreis</td><td class="n">56</td><td class="n">103</td><td class="n">54,4&nbsp;%</td><td class="n">119</td><td class="n">177,5</td></tr>
+<tr class="summe"><td><b>zusammen</b></td><td class="n">232</td><td class="n">400</td><td class="n">58,0&nbsp;%</td><td class="n">921</td><td class="n">988,0</td></tr></tbody></table>
+<table class="t"><thead><tr><th>Kreise nach Einwohnerzahl</th><th class="n">mit Maßnahme</th><th class="n">bundesweit</th><th class="n">Abdeckung</th></tr></thead><tbody>
+<tr><td>unter 100.000</td><td class="n">33</td><td class="n">90</td><td class="n">36,7&nbsp;%</td></tr>
+<tr><td>100.000–150.000</td><td class="n">60</td><td class="n">106</td><td class="n">56,6&nbsp;%</td></tr>
+<tr><td>150.000–200.000</td><td class="n">40</td><td class="n">62</td><td class="n">64,5&nbsp;%</td></tr>
+<tr><td>200.000–300.000</td><td class="n">53</td><td class="n">81</td><td class="n">65,4&nbsp;%</td></tr>
+<tr><td>300.000–500.000</td><td class="n">32</td><td class="n">40</td><td class="n">80,0&nbsp;%</td></tr>
+<tr><td>500.000–1 Mio.</td><td class="n">9</td><td class="n">16</td><td class="n">56,2&nbsp;%</td></tr>
+<tr><td>1 Mio. und mehr</td><td class="n">5</td><td class="n">5</td><td class="n">100,0&nbsp;%</td></tr>
+</tbody></table>
+<table class="t"><thead><tr><th>Kreise mit den meisten Kilometern</th><th class="n">Einwohner des Kreises</th><th>Land</th><th>Kreistyp</th><th class="n">Maßnahmen</th><th class="n">km</th></tr></thead><tbody>
+<tr><td>Berlin</td><td class="n">3.700.577</td><td>Berlin</td><td>kreisfreie Großstadt</td><td class="n">132</td><td class="n">110,84</td></tr>
+<tr><td>Höxter</td><td class="n">138.156</td><td>Nordrhein-Westfalen</td><td>ländlicher Kreis mit Verdichtungsansätzen</td><td class="n">21</td><td class="n">47,43</td></tr>
+<tr><td>Borken</td><td class="n">379.561</td><td>Nordrhein-Westfalen</td><td>städtischer Kreis</td><td class="n">32</td><td class="n">35,07</td></tr>
+<tr><td>Steinfurt</td><td class="n">451.004</td><td>Nordrhein-Westfalen</td><td>städtischer Kreis</td><td class="n">15</td><td class="n">24,66</td></tr>
+<tr><td>Plön</td><td class="n">130.318</td><td>Schleswig-Holstein</td><td>ländlicher Kreis mit Verdichtungsansätzen</td><td class="n">16</td><td class="n">21,66</td></tr>
+<tr><td>Konstanz</td><td class="n">291.867</td><td>Baden-Württemberg</td><td>städtischer Kreis</td><td class="n">17</td><td class="n">19,77</td></tr>
+<tr><td>Ostprignitz-Ruppin</td><td class="n">98.704</td><td>Brandenburg</td><td>dünn besiedelter ländlicher Kreis</td><td class="n">4</td><td class="n">19,37</td></tr>
+<tr><td>Dresden</td><td class="n">562.764</td><td>Sachsen</td><td>kreisfreie Großstadt</td><td class="n">11</td><td class="n">16,75</td></tr>
+<tr><td>Kleve</td><td class="n">320.368</td><td>Nordrhein-Westfalen</td><td>städtischer Kreis</td><td class="n">14</td><td class="n">13,94</td></tr>
+<tr><td>Minden-Lübbecke</td><td class="n">319.491</td><td>Nordrhein-Westfalen</td><td>städtischer Kreis</td><td class="n">12</td><td class="n">12,94</td></tr>
+<tr><td>Prignitz</td><td class="n">74.942</td><td>Brandenburg</td><td>dünn besiedelter ländlicher Kreis</td><td class="n">9</td><td class="n">12,90</td></tr>
+<tr><td>Hamburg</td><td class="n">1.869.473</td><td>Hamburg</td><td>kreisfreie Großstadt</td><td class="n">20</td><td class="n">12,89</td></tr>
+</tbody></table>
+<div class="fuss">RegioStaR7 je Gemeinde und siedlungsstruktureller Kreistyp je Kreis, verknüpft über den amtlichen Gemeindeschlüssel aus der VG250-Zuordnung (gebiete.py). Referenzen: RegioStaR-Referenzdateien des BMV, Gebietsstand 2020; BBSR-Raumgliederungen, Kreisreferenz, Gebietsstand 2025. Kilometer sind die Längensumme (nur Maßnahmen, die in sie zählen); die Maßnahmenzahl umfasst alle geprüften Maßnahmen mit Gebietszuordnung.<br>RegioStaR hat Gebietsstand 2020, die Gebietszuordnung Gebietsstand 2026. Trotzdem ließ sich jeder der 596 vorkommenden Gemeindeschlüssel in der Referenz wiederfinden — kein Objekt fällt wegen einer Gemeindefusion heraus.<br>596 Gemeinden haben mindestens ein erhobenes Objekt. Die Kennzahl oben auf der Seite nennt 575 — das sind die Gemeinden mit mindestens einer Maßnahme, die in die Längensumme zählt, oder einer Abstellanlage. Die Differenz von 21 Gemeinden sind solche, in denen ausschließlich Maßnahmen liegen, die nicht in die Längensumme zählen (Brücken- und Bauwerksmaßnahmen, zu kurze Zeichnungen). Beide Zahlen sind richtig, sie messen Verschiedenes.<br>Die vollständige Liste aller 232 Kreise steht in <code>struktur.json</code>. Quellen: RegioStaR-Referenzdateien des BMV (Gebietsstand 2020) und Raumgliederungen des <a href="https://www.bbsr.bund.de">Bundesinstituts für Bau-, Stadt- und Raumforschung</a> (BBSR Bonn 2026, Kreisreferenz, Gebietsstand 2025), beide verknüpft über den amtlichen Gemeindeschlüssel aus VG250. Der frühere Altstand vom 12.10.2026 (1 084 Maßnahmen) stand bis zum 04.12. an dieser Stelle und ist in <code>altstand_struktur.json</code> erhalten &ndash; er ist mit diesen Zahlen nicht vergleichbar.</div>
+</div></div>
+<div class="section"><h2 id="offen">Offen &ndash; was dieses Dashboard <em>nicht</em> zeigt<span class="note">bewusst benannt statt geschätzt</span></h2><div class="card offen"><ul style="margin:0;padding:14px 16px 14px 34px">
+<li><b>Kommunenzahl.</b> KEINE Kommunenzahl. Der Fragebogen fragt den Ort nicht ab; eine antwort_id ist eine Antwort, nicht eine Kommune. Berlin und Hamburg führen jedes Projekt als eigene antwort_id, deshalb ist die Zahl dort deutlich höher als die Zahl der Verwaltungen. Wie viele Gemeinden räumlich abgedeckt sind, steht dagegen unter „Gebiete".</li>
+<li><b>Rücklaufquote.</b> Die Zahl der Gemeinden MIT Maßnahme ist bekannt, die Zahl der Kommunen, die GEANTWORTET haben, nicht: der Fragebogen fragt den Ort nicht ab, eine Verwaltung kann für mehrere Gemeinden melden, und Berlin wie Hamburg führen jedes Projekt als eigene antwort_id.</li>
+<li><b>Berlins Abstellanlagen.</b> Berlins 587 gemeldete Anlagen mit 52.789 Stellplätzen sind NICHT enthalten — nur 58 davon haben eine Punktgeometrie. Ob sie dazugehören, ist noch zu entscheiden.</li>
+<li><b>Welche Kilometerzahl nach außen geht</b> &ndash; Maßnahmenlänge (988,04 km) oder Netzlänge (981,47 km).</li>
+<li><b>SuL-Zuordnung ohne Förderlisten-Beleg</b> &ndash; 7 Hamburger Maßnahmen, 4,38 km.</li>
+</ul></div></div>
+</div>
+<div class="logoleiste"><img src="bilder/logos.png" alt="MoveOn2 · Technische Universität Dresden · Klima-Bündnis Services · Vision Velo · Gefördert durch das Bundesministerium für Verkehr aufgrund eines Beschlusses des Deutschen Bundestages · Modellvorhaben NICHT-INVESTIV"><div class="lizenz">Verwaltungsgrenzen und Gemeindeschlüssel: VG250 (Stand 01.01.) &middot; Einwohnerzahlen und Katasterflächen: VG250-EW (Stand 31.12.2025) &middot; beide &copy; GeoBasis-DE / BKG 2026 (dl-de/by-2-0) &middot; Wegenetz, Straßen- und Ortsnamen: &copy; OpenStreetMap-Mitwirkende (ODbL), Stand 14.09.2026 &middot; Kartenhintergrund: Esri, HERE, Garmin</div></div>
+<footer>Erzeugt am 07.12.2026, 19:49 aus <code>Endliste_alle.gpkg</code> und <code>Abstellanlagen.gpkg</code> &middot; Skripte <code>dashboard_daten.py</code>, <code>gebiete.py</code>, <code>osm_namen.py</code> und <code>dashboard_bauen.py</code> &middot; Keine personenbezogenen Daten enthalten.</footer>
+<div class="intro-hg" id="intro" hidden><div class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-titel"><div class="oben"><div class="leisten" id="intro-leisten" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><img src="bilder/moveon2_logo.png" alt=""><div><h2 id="intro-titel">Arbeitsstand der Maßnahmenerhebung</h2><p>MoveOn2 &middot; Stand 07.12.2026</p></div></div><div class="buehne" id="intro-buehne"><section class="folie an" role="group" aria-roledescription="Folie" aria-label="Folie 1 von 6"><p class="ueber stueck" style="--i:0">MoveOn2 &middot; Kommunalumfrage</p><p class="kicker stueck" style="--i:1">Vielen Dank für die zahlreichen Rückmeldungen bei der Umfrage.</p><p class="txt stueck" style="--i:2">Was Sie hier sehen, ist das, was bisher daraus geworden ist: jede gemeldete Maßnahme gezeichnet, geprüft und dem OpenStreetMap-Netz zugeordnet.</p><p class="txt stueck" style="--i:3">Ein paar Folien, dann sind Sie drin. Weiter geht es per Klick &ndash; oder gleich über „Überspringen“.</p></section><section class="folie" role="group" aria-roledescription="Folie" aria-label="Folie 2 von 6"><p class="ueber stueck" style="--i:0">Der Rücklauf</p><p class="gross stueck" style="--i:1"><span class="zaehl" data-ziel="703.0" data-dez="0">703</span></p><p class="dazu stueck" style="--i:2">Rückmeldungen sind eingegangen.</p><p class="txt stueck" style="--i:3">Daraus wurden <b>2.958 gezeichnete Objekte</b> &ndash; Streckenmaßnahmen, Abstellanlagen und Meldungen, zu denen keine Geometrie geliefert wurde.</p><p class="vorbehalt stueck" style="--i:4">Eine Rückmeldung ist <b>eine Antwort, keine Kommune.</b> Der Fragebogen fragt den Ort nicht ab, eine Verwaltung kann für mehrere Gemeinden melden, und Berlin wie Hamburg führen jedes Projekt als eigene Antwort.</p></section><section class="folie" role="group" aria-roledescription="Folie" aria-label="Folie 3 von 6"><p class="ueber stueck" style="--i:0">Quer durch die Republik</p><p class="dazu stueck" style="--i:1">Maßnahmen aus <b>575 Gemeinden</b> wurden übermittelt.</p><div class="flug" id="flug"><div class="flug-karte" id="flug-karte"></div><div class="flug-band" id="flug-band" aria-hidden="true"></div><div class="flug-marke" id="flug-marke" aria-hidden="true" hidden><b id="flug-ort"></b><span id="flug-land"></span></div><button type="button" class="flug-knopf" id="flug-skip">Überspringen</button><button type="button" class="flug-knopf" id="flug-nochmal" hidden>Flug abspielen</button></div><p class="txt spanne" id="spanne"><span class="t">Zusammen spannen die eingegangenen Maßnahmen die ganze Republik auf:</span> <span class="t">von <b>List auf Sylt</b> (Schleswig-Holstein) im Norden</span> <span class="t">bis <b>Bad Säckingen</b> (Baden-Württemberg) im Süden sind es 832 km Luftlinie,</span> <span class="t">von <b>Selfkant</b> (Nordrhein-Westfalen) im Westen</span> <span class="t">bis <b>Herrnhut</b> (Sachsen) im Osten 613 km.</span></p></section><section class="folie" role="group" aria-roledescription="Folie" aria-label="Folie 4 von 6"><p class="ueber stueck" style="--i:0">Nicht nur gezählt</p><p class="gross stueck" style="--i:1"><span class="zaehl" data-ziel="988.04" data-dez="2">988,04</span><span class="eh">km</span></p><p class="dazu stueck" style="--i:2">belastbare Länge.</p><p class="txt stueck" style="--i:3">Dahinter stehen <b>930 Streckenmaßnahmen</b>, die einzeln auf das OpenStreetMap-Netz abgebildet und von Hand durchgesehen wurden &ndash; Maßnahme für Maßnahme, nicht als Stichprobe. Wo die Zuordnung nicht eindeutig war, zählt die Maßnahme nicht mit.</p><p class="vorbehalt stueck" style="--i:4">Für die <b>1.227 Abstellanlagen-Standorte</b> gilt das noch nicht: sie stehen unverändert so da, wie sie gemeldet wurden.</p></section><section class="folie" role="group" aria-roledescription="Folie" aria-label="Folie 5 von 6"><p class="ueber stueck" style="--i:0">Nicht nur die Großstädte</p><p class="gross stueck" style="--i:1"><span class="zaehl" data-ziel="23.0" data-dez="1">23,0</span><span class="eh">%</span></p><p class="dazu stueck" style="--i:2">der gemeldeten Kilometer liegen im kleinstädtisch-dörflichen ländlichen Raum.</p><p class="txt stueck" style="--i:3">Das sind <b>227,31 km</b> aus 163 Gemeinden &ndash; in einem Raumtyp, der bundesweit 6.366 Gemeinden umfasst.</p><p class="vorbehalt stueck" style="--i:4">⚠ Diese Verteilung misst <b>die Erhebung, nicht den Radwegebau.</b> Wo viel gemeldet wurde, ist nicht zwingend viel gebaut worden &ndash; nur gut geantwortet.</p></section><section class="folie" role="group" aria-roledescription="Folie" aria-label="Folie 6 von 6"><p class="ueber stueck" style="--i:0">Bevor es losgeht</p><p class="kicker stueck" style="--i:1">Das hier ist ein Arbeitsstand, kein Endergebnis.</p><p class="txt stueck" style="--i:2">Die Streckenmaßnahmen sind vollständig durchgesehen, die <b>Abstellanlagen stehen unverändert so auf der Karte, wie sie eingegangen sind</b>, und einige Grundsatzfragen sind offen. Was fehlt, steht unten auf der Seite unter „Offen“.</p><div class="zahlen stueck" style="--i:3"><div class="z"><b>2.958</b><span>gezeichnete Objekte eingegangen</span></div><div class="z"><b>930</b><span>Streckenmaßnahmen geprüft</span></div><div class="z"><b>988,04 km</b><span>belastbare Länge</span></div><div class="z"><b>1.227</b><span>Abstellanlagen-Standorte</span></div><div class="z"><b>575</b><span>Gemeinden mit Maßnahmen</span></div></div></section></div><div class="steuer"><button type="button" class="still" id="intro-zurueck" hidden>&larr; Zurück</button><span class="zaehler" id="intro-zaehler">1 / 6</span><button type="button" class="los" id="intro-weiter">Weiter</button><button type="button" class="los" id="intro-zu" hidden>Zum Dashboard</button><button type="button" class="still" id="intro-ueber">Überspringen</button></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="daten/kennzahlen.js?v=20261207194930"></script>
+<script src="daten/gebiete_land.js?v=20261207194930"></script>
+<script src="daten/strecken.js?v=20261207194930"></script>
+<script src="daten/punkte.js?v=20261207194930"></script>
+<script src="daten/steckbrief.js?v=20261207194930"></script>
+<script src="daten/nadeln.js?v=20261207194930"></script>
+<script src="dashboard.js?v=20261207194930"></script>
+</body>
+</html>
