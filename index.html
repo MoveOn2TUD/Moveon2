@@ -2551,6 +2551,28 @@ footer a:hover{border-bottom-color:var(--muted)}
    darin und sah aus wie eingerueckt (Andreas: "die Texte unter den
    Abbildungen nutzen nicht immer die volle breite"). Jetzt laeuft er
    ueber die ganze Kastenbreite wie Hinweiszeile und Diagramm. */
+/* ⚠️ Seit DB92 (11.12.2026) stehen die Einordnungstexte nicht mehr
+   offen da, sondern kommen ueber das kleine i im Kopf des Kastens —
+   Andreas: "zusatztexte je diagramm doch nur per click anzeigen
+   lassen". Offen machten sie die Seiten lang und draengten die naechste
+   Abbildung weit nach unten; wer nur die Zahlen sehen will, soll sie
+   nicht lesen muessen. display:none statt hidden, weil .nebenzeile die
+   Deutung als Flex-Kind fuehrt und das Attribut dort ueberstimmt wuerde. */
+.deutung{display:none}
+.deutung.auf{display:block}
+.ibtn{appearance:none;-webkit-appearance:none;padding:0;flex:none;
+  width:21px;height:21px;border-radius:50%;cursor:pointer;
+  border:1px solid var(--border);background:#fff;color:var(--muted);
+  font:italic 700 .8125rem/1 Georgia,"Times New Roman",serif;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-left:9px;margin-right:auto;vertical-align:1px;
+  transition:background .14s,color .14s,border-color .14s}
+/* Der Trichter hat als einziger Kasten keine Ueberschrift — dort steht
+   das i an der Stelle, an der der Text aufgeht. */
+.ibtn.frei{margin:11px 0 0}
+.ibtn:hover{border-color:var(--accent);color:var(--accent-tief)}
+.ibtn[aria-expanded="true"]{background:var(--accent-tief);
+  border-color:var(--accent-tief);color:#fff}
 .deutung{margin:13px 0 0;padding-top:11px;
   border-top:1px solid var(--border);font-size:.75rem;line-height:1.62;
   color:var(--tinte)}
@@ -6714,6 +6736,53 @@ window.addEventListener('scroll', parTakt, {passive: true});
 window.addEventListener('resize', parTakt);
 parSetzen((location.hash || '#' + P_SEITE).replace(/^#/, ''));
 parMalen();
+
+/* ---------- Einordnung auf Klick (DB92) ------------------------------
+   Jeder Einordnungstext bekommt ein i im Kopf seines Kastens. Der Knopf
+   steht direkt hinter der Ueberschrift und nicht am rechten Rand: dort
+   sitzen je nach Kasten schon Umschalter und Zahlen-Knopf, und zwischen
+   ihnen waere das i nur ein drittes Zeichen in einer Reihe. Hinter dem
+   Titel ist klar, worauf es sich bezieht. */
+function iKnoepfe() {
+  var texte = document.querySelectorAll('.deutung');
+  var n = 0;
+  for (var i = 0; i < texte.length; i++) {
+    var d = texte[i];
+    if (d.dataset.ibtn) { continue; }
+    var box = d.closest('.chartbox, .kasten, .card, .section');
+    var kopf = box && box.querySelector('h3, h2');
+    if (!d.id) { d.id = 'deut-' + (++n); }
+    var k = document.createElement('button');
+    k.type = 'button';
+    k.className = 'ibtn';
+    k.textContent = 'i';
+    k.title = 'Was in dieser Abbildung zu sehen ist';
+    k.setAttribute('aria-label', 'Einordnung einblenden');
+    k.setAttribute('aria-expanded', 'false');
+    k.setAttribute('aria-controls', d.id);
+    (function (knopf, text) {
+      knopf.addEventListener('click', function () {
+        var auf = text.classList.toggle('auf');
+        knopf.setAttribute('aria-expanded', auf ? 'true' : 'false');
+        knopf.setAttribute('aria-label',
+          auf ? 'Einordnung ausblenden' : 'Einordnung einblenden');
+      });
+    }(k, d));
+    if (kopf) {
+      /* Vor den Umschalter, damit das i am Titel klebt und nicht hinter
+         den Bedienelementen am rechten Rand verschwindet. */
+      var um = kopf.querySelector('.umschalter, .kopfzeug');
+      if (um) { kopf.insertBefore(k, um); } else { kopf.appendChild(k); }
+    } else {
+      /* Ohne Ueberschrift (der Trichter) steht das i dort, wo der Text
+         aufgeht. */
+      k.classList.add('frei');
+      d.parentNode.insertBefore(k, d);
+    }
+    d.dataset.ibtn = '1';
+  }
+}
+iKnoepfe();
 
 /* Die kleine Karte auf der Startseite ist am 08.12.2026 wieder entfallen
    (Andreas: "die karte vom startbildschirm entfernen"). Der Code dafuer ist
