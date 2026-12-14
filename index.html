@@ -2418,13 +2418,30 @@ footer a:hover{border-bottom-color:var(--muted)}
    rechts daneben blieb die halbe Karte leer, und die Anschrift las sich wie
    eine Fortsetzung des Flieszsatzes. Jetzt zwei Spalten: links, worum es
    geht, rechts die Anschrift als abgesetzte Karte. */
-.kontakt{max-width:none}
+/* ⚠️ .card setzt KEIN Innenmasz (sie umschlieszt sonst randlose
+   Karten und Diagramme). Der Kontaktteil legte seinen Text deshalb
+   direkt an die Kante — Andreas, 14.12.2026: "der text ist viel zu nah
+   dran gedrungen". Das Masz sitzt hier und gilt damit fuer beide
+   Karten des Abschnitts, Kontakt wie Zitierhinweis. */
+.kontakt{max-width:none;padding:24px 26px 26px}
 .kontakt-zwei{display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(252px,312px);
-  gap:28px;align-items:start}
+  grid-template-columns:minmax(0,1fr) minmax(290px,348px);
+  gap:34px;align-items:start}
+/* Ueber die ganze Spalte lief der Vorspann auf rund 95 Zeichen je
+   Zeile — weit jenseits dessen, was sich angenehm liest (60 bis 75).
+   Schmaler gesetzt liest er sich besser und traegt zugleich die
+   Spalte, unter der sonst eine leere Flaeche klaffte.
+   ⚠️ align-items:center ausprobiert und wieder verworfen (14.12.2026):
+   Es verteilt die restliche Hoehendifferenz zwar auf oben und unten,
+   laeszt den Text daneben aber tiefer anfangen als die Anschrift —
+   das sah nach einem Fehler aus, nicht nach Absicht. */
+.kt-text{max-width:60ch}
 .kt-text p:first-child{margin-top:0}
-.kt-karte{background:#fff;border:1px solid #e3eaec;border-radius:12px;
-  padding:16px 18px 18px;box-shadow:0 1px 2px rgba(16,42,58,.04)}
+/* Weisz auf Weisz war die Karte nur ein duenner Rand in der Flaeche.
+   Getoent setzt sie sich ab, ohne eine neue Farbe einzufuehren: der
+   Ton ist derselbe wie beim Zitatkasten. */
+.kt-karte{background:#f6f8fa;border:1px solid #e3eaec;border-radius:12px;
+  padding:19px 21px 20px;box-shadow:none}
 .kt-rolle{margin:0 0 10px;font-size:.6562rem;font-weight:680;
   letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .kt-name{margin:0;font-size:1.0625rem;line-height:1.25;font-weight:680;
@@ -2433,8 +2450,19 @@ footer a:hover{border-bottom-color:var(--muted)}
 .kontakt address{font-style:normal;margin:13px 0 0;padding-top:13px;
   border-top:1px solid #edf1f3;font-size:.75rem;line-height:1.72;
   color:var(--tinte)}
-.kt-link{margin:11px 0 0;font-size:.8125rem;line-height:1.5;
+.kt-link{margin:13px 0 0;padding-top:13px;
+  border-top:1px solid #e3eaec;font-size:.8125rem;line-height:1.6;
   overflow-wrap:break-word}
+/* Der Datenschutzhinweis stand als grauer Flieszsatz unter dem
+   Vorspann und lief ins Leere: links endete der Text auf halber Hoehe,
+   rechts lief die Anschrift weiter — darunter klaffte eine leere
+   Flaeche. Als abgesetzter Kasten (Form wie beim Zitat) traegt er die
+   linke Spalte und liest sich als das, was er ist: ein Hinweis, kein
+   Nachsatz. */
+.kt-hinweis{margin:18px 0 0;padding:13px 16px;
+  border-left:3px solid #dbe4e7;background:#fafbfc;
+  border-radius:0 9px 9px 0;font-size:.75rem;line-height:1.72;
+  color:var(--muted)}
 .kontakt .zeilen{font-size:.8125rem;line-height:1.75;color:var(--tinte);
   margin:0 0 12px}
 .kontakt .zeilen.muted{color:var(--muted);font-size:.75rem;margin-top:16px;
@@ -2516,6 +2544,23 @@ footer a:hover{border-bottom-color:var(--muted)}
 .rklapp a{display:block;padding:9px 11px;border-radius:9px;
   text-decoration:none;border:0}
 .rklapp a:hover,.rklapp a:focus-visible{background:#eef3f5}
+/* ⚠️ Die Reiterblasen (DB90) faerben den aktiven Reiter dunkelpetrol.
+   Weil die Klappwahl INNERHALB der Leiste haengt, griff dieselbe Regel
+   auf ihre Eintraege durch: Der Eintrag, auf dem man gerade steht, war
+   ein dunkler Block — genau wie der Reiter darueber. Andreas las das
+   als klebenden Klickzustand (14.12.2026: "wenn man ein mal einen
+   reiter angeclickt hat wird er danach immer so dunkel markiert").
+   Die Markierung war richtig (sie zeigt den Abschnitt, in dem man
+   steht), nur sah sie aus wie ein zweiter aktiver Reiter. Hier zeigt
+   die Position deshalb ein dezent getoentes Feld mit petrolfarbener
+   Schrift und einem kurzen Balken links. */
+.leiste .rklapp a.an,.leiste .rklapp a.an:hover{
+  background:#edf4f4;border:0;box-shadow:none;position:relative;
+  color:inherit;font-weight:inherit}
+.rklapp a.an b{color:var(--accent-tief)}
+.rklapp a.an::before{content:"";position:absolute;left:3px;top:50%;
+  transform:translateY(-50%);width:3px;height:17px;border-radius:2px;
+  background:var(--accent-tief)}
 .rklapp a b{display:block;font-size:.8125rem;font-weight:620;
   color:var(--text);line-height:1.3}
 .rklapp a span{display:block;margin-top:2px;font-size:.6875rem;
@@ -2767,7 +2812,7 @@ footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875
 <div class="section"><h2 id="kontakt">Kontakt</h2>
 <div class="card"><div class="kontakt"><div class="kontakt-zwei"><div class="kt-text">
 <p class="vorspann" style="margin-top:0">Dieses Dashboard gehört zum Forschungsprojekt <b>MoveOn²</b> der Technischen Universität Dresden. Es zeigt, was Kommunen in der Projektumfrage und in Datenlieferungen zu gebauten Radverkehrsmaßnahmen gemeldet haben. Bei Fragen zu den Daten oder zur Auswertung schreiben Sie uns gern.</p>
-<p class="zeilen muted" style="margin-top:0;padding-top:0;border-top:0">Die Angaben der Kommunen verwenden wir ausschließlich im Rahmen des Forschungsprojekts und behandeln sie gemäß den Vorgaben der DSGVO. Dieses Dashboard enthält keine personenbezogenen Daten: Namen und Kontaktdaten der Ansprechpersonen sind nicht enthalten.</p>
+<p class="kt-hinweis">Die Angaben der Kommunen verwenden wir ausschließlich im Rahmen des Forschungsprojekts und behandeln sie gemäß den Vorgaben der DSGVO. Dieses Dashboard enthält keine personenbezogenen Daten: Namen und Kontaktdaten der Ansprechpersonen sind nicht enthalten.</p>
 </div><aside class="kt-karte"><p class="kt-rolle">Ansprechpartner</p><p class="kt-name">Julius Reh</p><p class="kt-funktion">Wissenschaftlicher Mitarbeiter</p>
 <address>Technische Universität Dresden<br>Fakultät Verkehrswissenschaften &bdquo;Friedrich List&ldquo;<br>Institut für Verkehrsplanung und Straßenverkehr<br>Professur Verkehrsökologie<br>01062 Dresden</address>
 <p class="kt-link"><a href="mailto:julius.reh@tu-dresden.de">julius.reh@tu-dresden.de</a><br><a href="https://tu-dresden.de/bu/verkehr/ivs/voeko" target="_blank" rel="noopener">verkehrsoekologie.de</a></p>
