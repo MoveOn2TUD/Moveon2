@@ -5168,17 +5168,69 @@ function strNorm(s) {
     .replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 }
 
-function strassenFinden(q, hoechstens) {
-  var V = window.STRASSEN;
-  if (!V || q.length < 3) { return []; }
+/* ⚠️ Umlaute, zweiter Anlauf (DB115, 14.12.2026).
+
+   strNorm() macht aus "Münchner" das Wort "muenchner". Wer "münchner"
+   oder "muenchner" tippt, findet die Strasze damit — wer "munchner"
+   tippt aber NICHT, denn in "muenchner" steckt kein "munchner". Am
+   14.12.2026 gemessen: 0 Treffer gegen 7.
+
+   Beim Gemeinde-Steckbrief (DB114) liesz sich das mit einer zweiten
+   Normalform loesen, die die Punkte einfach wegwirft. Hier geht das
+   nicht: Die Suche ist binaer und setzt voraus, dass das Verzeichnis
+   nach GENAU DER Form sortiert ist, gegen die verglichen wird. Eine
+   zweite Form braeuchte ein zweites, anders sortiertes Verzeichnis —
+   und das Verzeichnis hat 25 MB.
+
+   Deshalb andersherum: Nicht die Namen bekommen eine zweite Form,
+   sondern die EINGABE wird aufgefaechert. Aus "munchner" werden
+   "munchner" und "muenchner", und beide werden gesucht. Das
+   Verzeichnis bleibt unangetastet, der Index unveraendert gross.
+
+   Begrenzt auf 4 auffaecherbare Stellen (= 16 Varianten): Bei
+   "hauptstrasse" waeren es sonst 2^5 Suchlaeufe, und jede weitere
+   Stelle verdoppelt. Die ersten vier reichen, weil der Name schon nach
+   wenigen Zeichen eindeutig wird. */
+function strVarianten(q) {
+  var b = strNorm(q), pos = [], i, c;
+  for (i = 0; i < b.length; i++) {
+    c = b.charAt(i);
+    /* Nur a/o/u, denen kein 'e' folgt: wo schon "ue" steht, hat der
+       Nutzer die lange Form getippt, da ist nichts aufzufaechern.
+       Und nur, wenn davor kein Vokal steht: Im Diphthong "äu" ist der
+       ERSTE Vokal der Umlaut ("Haeuser"), nie der zweite — aus
+       "hauptstrasse" wurde sonst auch "haueptstrasse", also acht
+       Suchlaeufe statt vier, die Haelfte davon fuer Formen, die es im
+       Deutschen nicht gibt. */
+    if ('aou'.indexOf(c) >= 0 && b.charAt(i + 1) !== 'e' &&
+        'aeiou'.indexOf(b.charAt(i - 1)) < 0) { pos.push(i); }
+  }
+  if (!pos.length) { return [b]; }
+  if (pos.length > 4) { pos = pos.slice(0, 4); }
+  var raus = [], gesehen = {}, anz = 1 << pos.length, m, k, s, letzte;
+  for (m = 0; m < anz; m++) {
+    s = '';
+    letzte = 0;
+    for (k = 0; k < pos.length; k++) {
+      s += b.slice(letzte, pos[k] + 1);
+      if (m & (1 << k)) { s += 'e'; }
+      letzte = pos[k] + 1;
+    }
+    s += b.slice(letzte);
+    if (!gesehen[s]) { gesehen[s] = 1; raus.push(s); }
+  }
+  return raus;
+}
+
+/* Ein Suchlauf fuer EINE Form — der bisherige Kern, herausgezogen,
+   damit strassenFinden ihn mehrfach aufrufen kann. Haengt an `tr` an. */
+function strSucheEine(V, qn, tr, hoechstens) {
   var namen = V[0], orte = V[1], grp = V[2];
-  var qn = strNorm(q);
   var lo = 0, hi = namen.length;
   while (lo < hi) {
     var m = (lo + hi) >> 1;
     if (strNorm(namen[m]) < qn) { lo = m + 1; } else { hi = m; }
   }
-  var tr = [];
   for (var i = lo; i < namen.length && tr.length < hoechstens; i++) {
     if (strNorm(namen[i]).indexOf(qn) !== 0) { break; }
     var k = grp[i], vo = 0, vla = 0, vlo = 0;
@@ -5187,7 +5239,43 @@ function strassenFinden(q, hoechstens) {
       tr.push([namen[i], vla / 1000, vlo / 1000, 9, orte[vo], 1]);
     }
   }
-  return tr;
+}
+
+function strassenFinden(q, hoechstens) {
+  var V = window.STRASSEN;
+  if (!V || q.length < 3) { return []; }
+  var va = strVarianten(q), v;
+
+  /* Getrennt sammeln: was die Eingabe woertlich trifft, und was die
+     aufgefaecherten Formen treffen. Die beiden Mengen koennen sich
+     nicht ueberschneiden — ein Name faengt entweder mit "koln" an
+     oder mit "koeln", nie mit beidem. */
+  var woertlich = [];
+  strSucheEine(V, va[0], woertlich, hoechstens);
+  var umlaut = [];
+  for (v = 1; v < va.length && umlaut.length < hoechstens; v++) {
+    strSucheEine(V, va[v], umlaut, hoechstens);
+  }
+  if (!umlaut.length) { return woertlich.slice(0, hoechstens); }
+  if (!woertlich.length) { return umlaut.slice(0, hoechstens); }
+
+  /* ⚠️ Beides da — dann darf die woertliche Lesart nicht die ganze
+     Liste fuellen. "koln" trifft woertlich "Kolnhäuser Hof" und
+     "Kolnhäuser Straße"; das sind echte Straszennamen, aber wer "koln"
+     tippt, meint fast immer Köln. Umgekehrt soll "strasse" nicht von
+     erfundenen Formen verdraengt werden. Deshalb bekommt die Eingabe
+     die ersten Plaetze, aber nicht alle; der Rest geht an die
+     Umlautform, und was dann noch frei ist, fuellt wieder die
+     woertliche auf. (Am 14.12.2026 genau an "koln" aufgefallen.) */
+  var quote = Math.max(2, Math.ceil(hoechstens * 0.55));
+  var raus = woertlich.slice(0, quote), k;
+  for (k = 0; k < umlaut.length && raus.length < hoechstens; k++) {
+    raus.push(umlaut[k]);
+  }
+  for (k = quote; k < woertlich.length && raus.length < hoechstens; k++) {
+    raus.push(woertlich[k]);
+  }
+  return raus;
 }
 
 var orteGeladen = false, orteWartend = [];
@@ -5277,10 +5365,19 @@ function ortssuche(sucheId, listeId, map, daten) {
       /* Straszen zuerst durchsehen: Wer einen Straszennamen tippt, meint
          die Strasze — und es gibt nur ein paar hundert, das kostet
          nichts. Sie stehen in der Liste oben, vor den Orten. */
-      var sidx = strassenIndex(daten);
+      /* ⚠️ Auch hier ueber die Umlautvarianten (DB115). Hier stand bis
+         zum 14.12.2026 ein schlichtes sn.indexOf(q) === 0 — ein
+         direkter Vergleich ohne jede Normalisierung. Folge: "münchner"
+         fand die gemeldete Münchner Straße, "munchner" nicht. Das
+         bundesweite Verzeichnis darunter waere umlauttolerant gewesen,
+         unsere EIGENEN gemeldeten Straszen nicht — also genau
+         andersherum, als man es erwartet. */
+      var sidx = strassenIndex(daten), qv = strVarianten(q), vv;
       for (var s = 0; s < sidx.length && str.length < 7; s++) {
-        var sn = sidx[s][0].toLowerCase();
-        if (sn.indexOf(q) === 0) { str.push(sidx[s]); }
+        var sn = strNorm(sidx[s][0]);
+        for (vv = 0; vv < qv.length; vv++) {
+          if (sn.indexOf(qv[vv]) === 0) { str.push(sidx[s]); break; }
+        }
       }
       /* Dann das bundesweite Verzeichnis. ⚠️ Was schon als Strasze MIT
          Maszanahme gefunden wurde, kommt nicht doppelt: dieselbe Strasze
