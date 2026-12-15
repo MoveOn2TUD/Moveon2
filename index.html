@@ -1353,7 +1353,11 @@ body:not(.hoch) .leiste a.marke:hover,.leiste.fest a.marke:hover{
    uebersprungen bekommen, und innerhalb eines h3-Kastens ist die
    naechste Stufe h4. */
 .chartbox h4.unterbild{margin:17px 0 3px;font-size:.8438rem;
-  font-weight:650;letter-spacing:-.01em}
+  font-weight:650;letter-spacing:-.01em;
+  /* Seit DB139 mit Umschalter: wie das h3 Titel links, Umschalter und
+     Export rechts. */
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  justify-content:space-between}
 .chartbox .wrap{position:relative;height:300px}
 .bar{display:flex;align-items:center;gap:9px;margin:5px 0;font-size:.75rem}
 .bar .nm{flex:0 0 190px;color:var(--text);overflow:hidden;text-overflow:ellipsis;
@@ -2068,27 +2072,54 @@ table.t th.sb[aria-sort]{color:var(--tinte)}
 .achse .nb{display:block;margin-top:3px;color:var(--rust)}
 
 /* Saeulen */
-/* align-items:flex-start seit DB132 (vorher flex-end): die Spalten
-   standen unten buendig, also auf der BESCHRIFTUNG. Brach eine Klasse wie
-   "1.000-2.500 m" auf zwei Zeilen um, hob das ihre Saeule um eine Zeile an.
-   Oben buendig stehen alle Staebe (feste Hoehe 150 px) auf derselben
-   Grundlinie, die Beschriftung haengt darunter. */
-.saeulen{display:flex;align-items:flex-start;gap:7px;margin-top:4px}
-.saeulen .sl{flex:1 1 0;min-width:0;text-align:center}
-.saeulen .stab{height:150px;display:flex;align-items:flex-end}
-.saeulen .stab i{display:block;width:100%;border-radius:5px 5px 0 0;
-  transition:height .5s cubic-bezier(.22,1,.36,1)}
-.saeulen .sw{font-size:.7188rem;font-weight:650;color:var(--accent-tief);
-  margin-top:5px;font-variant-numeric:tabular-nums}
-.saeulen .sw .kl{font-weight:500;color:var(--muted);font-size:.6562rem}
-.saeulen .sw .kl.zweit{display:block;font-size:.625rem;margin-top:1px}
-/* Gruppenklammer unter den Saeulen (DB137, Raumtypen). */
-.sgruppen{display:flex;gap:7px;margin-top:7px}
-.sgruppen span{border-top:1.5px solid var(--border);padding-top:4px;
-  text-align:center;font-size:.6562rem;font-weight:650;color:var(--muted);
-  letter-spacing:.02em}
-.saeulen .sb{font-size:.6562rem;color:var(--muted);line-height:1.35;
-  margin-top:2px;overflow-wrap:break-word;hyphens:auto}
+/* ---------- Liegende Balken (DB139) --------------------------------------
+   Ersetzen die stehenden Saeulen (DB132-DB138) bei Laengenklassen, Raumtyp
+   und Dichte. Name links in voller Laenge, EINE Zahl im Balken. --lw ist
+   die Breite der Namensspalte, je Diagramm gesetzt. */
+.lb{margin-top:8px}
+.lb-kopf,.lb-z,.lb-gruppe{display:grid;
+  grid-template-columns:var(--lw,118px) minmax(0,1fr);column-gap:12px;
+  align-items:center}
+.lb-kopf{font-size:.6562rem;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted);padding-bottom:6px;
+  border-bottom:1px solid var(--border);margin-bottom:4px}
+.lb-kopf span:first-child,.lb-n{text-align:right}
+.lb-gruppe{margin:11px 0 2px;font-size:.75rem;font-weight:700;
+  color:var(--text)}
+.lb-z{min-height:27px;margin:3px 0}
+.lb-n{font-size:.8125rem;line-height:1.25;color:var(--text);
+  overflow-wrap:break-word}
+.lb-z:hover .lb-n{color:var(--accent-tief)}
+.lb-spur{position:relative;min-width:0}
+.lb-spur i{display:flex;align-items:center;justify-content:flex-end;
+  height:25px;min-width:3px;border-radius:0 5px 5px 0;position:relative;
+  font-style:normal;transition:width .45s cubic-bezier(.22,1,.36,1)}
+.lb-spur b{padding:0 9px;font-size:.8125rem;font-weight:700;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Passt die Zahl nicht in den Balken, steht sie dicht dahinter.
+   ⚠️ Entschieden vom Browser, nicht vom Skript: Jeder Balken ist ein
+   Container, und die Regel greift, sobald er schmaler ist als seine Zahl
+   (Klasse wNN = geschaetzter Platzbedarf in px, siehe lbBreite()). Die
+   erste Fassung hat im Skript nachgemessen — aber die Zahlen-Seite ist
+   beim Zeichnen oft noch verborgen oder im Aufbau, und so stand die "14"
+   bei den Laengenklassen 37 px breit in einem 26-px-Balken. */
+.lb-spur i{container-type:inline-size}
+@container (max-width:31.99px){.lb-spur i.w32>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:35.99px){.lb-spur i.w36>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:39.99px){.lb-spur i.w40>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:43.99px){.lb-spur i.w44>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:47.99px){.lb-spur i.w48>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:51.99px){.lb-spur i.w52>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:55.99px){.lb-spur i.w56>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:59.99px){.lb-spur i.w60>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:63.99px){.lb-spur i.w64>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:67.99px){.lb-spur i.w68>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@container (max-width:71.99px){.lb-spur i.w72>b{position:absolute;left:100%;padding:0 0 0 7px;color:var(--text)}}
+@media (max-width:560px){
+  .lb-kopf,.lb-z,.lb-gruppe{
+    grid-template-columns:min(var(--lw,118px),42%) minmax(0,1fr);
+    column-gap:9px}
+}
 
 /* Treemap */
 /* ---------- Typreihe (DB51) ---------------------------------------------- */
@@ -2962,8 +2993,8 @@ footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875
 <div class="section"><nav class="unterwahl" aria-label="Abschnitte dieser Seite"><a href="#verteilungen"><b>Zu den Streckenmaßnahmen</b></a><a href="#abstellanlagen"><b>Zu den Abstellanlagen</b></a></nav></div>
 <div class="section"><h2 id="verteilungen">Streckenmaßnahmen<span class="note">nur Maßnahmen, die in die Gesamtlänge zählen</span></h2>
 <div><div class="chartbox"><h3>Maßnahmentypen &ndash; Länge und Anzahl<span class="umschalter kopf" id="um-typ-km"></span></h3><p class="hint">Die Fläche jeder Kachel ist ihr Anteil am Ganzen, das Bild darin zeigt diesen Führungstyp. Ein Klick auf eine Kachel nennt alle Zahlen dazu. &bdquo;Weitere Infrastrukturtypen&ldquo; klappt dabei in die einzelnen Typen auf.</p><div id="c-typ-km"></div><p class="deutung">Drei Formen tragen zusammen fast drei Viertel der Länge (718,6 von 988,0 km): straßenbegleitende Radwege im Seitenraum, eigenständige Wege abseits der Straße und Fahrradstraßen. Auffällig ist der Unterschied in der Stücklänge &ndash; eigenständige Wege sind im Mittel <b>1,32 km</b> lang, Fahrradstraßen nur <b>0,93 km</b>: Fahrradstraßen entstehen als einzelne Straßenzüge im Bestand, eigenständige Wege als durchgehende Verbindungen. Die trennungsstarken Formen (Protected Bike Lane, 42,4 km) sind bisher die Ausnahme.</p><p class="hint" style="margin:10px 0 0;font-size:.6875rem">Bilder: KI-generierte Illustrationen, keine Aufnahmen der gemeldeten Maßnahmen</p></div></div>
-<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Länge je Fertigstellungsjahr</h3><p class="hint">nach Datum der Nutzungsfreigabe &middot; nur die Maßnahmen, die in die Gesamtlänge zählen</p><div id="c-jahr-km"></div><p class="deutung">Die vier Jahre 2023 bis 2026 liegen mit je 215 bis 241 km dicht beieinander &ndash; ein gleichmäßiges Bild ohne Einbruch oder Sprung. Eingetragen sind sowohl bereits umgesetzte Maßnahmen als auch solche, die sich noch in Umsetzung befinden. Bei Letzteren wird vom angegebenen voraussichtlichen Fertigstellungsjahr ausgegangen.</p></div><div class="chartbox"><h3>Wie lang ist eine Maßnahme?</h3><p class="hint">861 Maßnahmen mit gemessener Länge &middot; der Mittelwert liegt rechts vom Median, weil wenige lange Maßnahmen ihn ziehen</p><div class="werte schmal"><div class="w mittig"><b>757 m</b><span>Median</span></div><div class="w"><b>1.148 m</b><span>Mittelwert</span></div><div class="w"><b>&plusmn;&nbsp;1.258 m</b><span>Streuung</span></div><div class="w"><b>387 &ndash; 1.488 m</b><span>mittlere Hälfte (Q1&ndash;Q3)</span></div><div class="w"><b>2.552 m</b><span>neun von zehn kürzer als</span></div><div class="w"><b>11.844 m</b><span>längste Maßnahme</span></div><div class="w mittig"><b>35,1&nbsp;%</b><span>der Länge liegt in den 86 längsten</span></div></div><h4 class="unterbild">Maßnahmen nach Längenklasse</h4><p class="hint">Zahl der Maßnahmen je Klasse, darunter klein die Kilometer. Die Klassen sind nicht gleich breit: kurze Maßnahmen sind feiner gestuft als lange.</p><div id="c-lk"></div><p class="deutung">Die mittlere Maßnahme ist <b>757 m</b> lang, die Hälfte aller Maßnahmen liegt zwischen 387 m und 1.488 m. Der Mittelwert liegt mit 1.148 m deutlich darüber &ndash; die wenigen sehr langen Stücke bis 11,8 km ziehen ihn nach oben. Für Vergleiche ist deshalb der Median die ehrlichere Zahl. Nach der Zahl liegt der Schwerpunkt zwischen 500 m und 2,5 km: <b>469 Maßnahmen</b> (54,5&nbsp;%). 300 sind kürzer als 500 m (34,8&nbsp;%), nur 92 länger als 2,5 km (10,7&nbsp;%).</p></div></div>
-<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Streckenmaßnahmen nach Raumtyp<span class="umschalter kopf" id="um-rs-st"></span></h3><p class="hint">RegioStaR7 der Gemeinde, in der die Maßnahme liegt &middot; Zahl der Maßnahmen, darunter klein die Kilometer</p><div id="c-rs-st"></div><p class="deutung">Auf die Stadtregionen entfallen <b>470 Maßnahmen</b> (55,1&nbsp;%), auf die ländlichen Regionen <b>383</b> (44,9&nbsp;%). Nach Länge sind es 497,4 und 490,7&nbsp;km. Am häufigsten liegen Maßnahmen in Mittelstädten und im städtischen Raum der Stadtregionen (188), im städtischen Raum ländlicher Regionen (169) und in Metropolen (168). Im Mittel am längsten sind sie im kleinstädtisch-dörflichen Raum ländlicher Regionen (1,6&nbsp;km je Maßnahme), am kürzesten in zentralen Städten ländlicher Regionen (0,8&nbsp;km).<span class="vorbehalt">Die Verteilung zeigt, wo erhoben wurde &ndash; nicht, wo insgesamt gebaut wurde.</span></p></div><div class="chartbox"><h3>Wie dicht besiedelt ist das Umfeld?<span class="umschalter kopf" id="um-dichte"></span></h3><p class="hint">Einwohner je km² in den 1-km-Gitterzellen, durch die eine Maßnahme führt, nach Länge gewichtet &middot; Zahl der Maßnahmen, darunter klein die Kilometer</p><div id="c-dichte"></div><p class="deutung">Die Hälfte der Maßnahmen liegt in einem Umfeld mit weniger als <b>601 Einwohnern je km²</b> (Median), ein Viertel unter 120, ein Viertel über 3.172. Bei 60,1&nbsp;% der Maßnahmen liegt der Wert bei 300 und mehr Einwohnern je km², bei 36,7&nbsp;% bei 1.500 und mehr. Zum Vergleich: In Zellen ab 1.500 Einwohnern je km² wohnen 57,6&nbsp;% der Bevölkerung. Nach Länge liegt das Gewicht im dünner besiedelten Umfeld: 534,5&nbsp;km (54,1&nbsp;%) gehören zu Maßnahmen mit weniger als 300 Einwohnern je km².<span class="vorbehalt">Die Grenzen 300 und 1.500 sind die Zellschwellen, mit denen Eurostat Stadtcluster und Stadtzentren abgrenzt (Degree of Urbanisation). Übernommen sind nur die Schwellen, nicht die Klassifikation. Die Zensuswerte sind zur Geheimhaltung leicht verändert.</span></p></div></div>
+<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Länge je Fertigstellungsjahr</h3><p class="hint">nach Datum der Nutzungsfreigabe &middot; nur die Maßnahmen, die in die Gesamtlänge zählen</p><div id="c-jahr-km"></div><p class="deutung">Die vier Jahre 2023 bis 2026 liegen mit je 215 bis 241 km dicht beieinander &ndash; ein gleichmäßiges Bild ohne Einbruch oder Sprung. Eingetragen sind sowohl bereits umgesetzte Maßnahmen als auch solche, die sich noch in Umsetzung befinden. Bei Letzteren wird vom angegebenen voraussichtlichen Fertigstellungsjahr ausgegangen.</p></div><div class="chartbox"><h3>Wie lang ist eine Maßnahme?</h3><p class="hint">861 Maßnahmen mit gemessener Länge &middot; der Mittelwert liegt rechts vom Median, weil wenige lange Maßnahmen ihn ziehen</p><div class="werte schmal"><div class="w mittig"><b>757 m</b><span>Median</span></div><div class="w"><b>1.148 m</b><span>Mittelwert</span></div><div class="w"><b>&plusmn;&nbsp;1.258 m</b><span>Streuung</span></div><div class="w"><b>387 &ndash; 1.488 m</b><span>mittlere Hälfte (Q1&ndash;Q3)</span></div><div class="w"><b>2.552 m</b><span>neun von zehn kürzer als</span></div><div class="w"><b>11.844 m</b><span>längste Maßnahme</span></div><div class="w mittig"><b>35,1&nbsp;%</b><span>der Länge liegt in den 86 längsten</span></div></div><h4 class="unterbild">Maßnahmen nach Längenklasse<span class="umschalter kopf" id="um-lk"></span></h4><p class="hint">Die Klassen sind nicht gleich breit: kurze Maßnahmen sind feiner gestuft als lange.</p><div id="c-lk"></div><p class="deutung">Die mittlere Maßnahme ist <b>757 m</b> lang, die Hälfte aller Maßnahmen liegt zwischen 387 m und 1.488 m. Der Mittelwert liegt mit 1.148 m deutlich darüber &ndash; die wenigen sehr langen Stücke bis 11,8 km ziehen ihn nach oben. Für Vergleiche ist deshalb der Median die ehrlichere Zahl. Nach der Zahl liegt der Schwerpunkt zwischen 500 m und 2,5 km: <b>469 Maßnahmen</b> (54,5&nbsp;%). 300 sind kürzer als 500 m (34,8&nbsp;%), nur 92 länger als 2,5 km (10,7&nbsp;%).</p></div></div>
+<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Streckenmaßnahmen nach Raumtyp<span class="umschalter kopf" id="um-rs-st"></span></h3><p class="hint">RegioStaR7 der Gemeinde, in der die Maßnahme liegt</p><div id="c-rs-st"></div><p class="deutung">Auf die Stadtregionen entfallen <b>470 Maßnahmen</b> (55,1&nbsp;%), auf die ländlichen Regionen <b>383</b> (44,9&nbsp;%). Nach Länge sind es 497,4 und 490,7&nbsp;km. Am häufigsten liegen Maßnahmen in Mittelstädten und im städtischen Raum der Stadtregionen (188), im städtischen Raum ländlicher Regionen (169) und in Metropolen (168). Im Mittel am längsten sind sie im kleinstädtisch-dörflichen Raum ländlicher Regionen (1,6&nbsp;km je Maßnahme), am kürzesten in zentralen Städten ländlicher Regionen (0,8&nbsp;km).<span class="vorbehalt">Die Verteilung zeigt, wo erhoben wurde &ndash; nicht, wo insgesamt gebaut wurde.</span></p></div><div class="chartbox"><h3>Wie dicht besiedelt ist das Umfeld?<span class="umschalter kopf" id="um-dichte"></span></h3><p class="hint">Einwohner je km² in den 1-km-Gitterzellen, durch die eine Maßnahme führt, nach Länge gewichtet</p><div id="c-dichte"></div><p class="deutung">Die Hälfte der Maßnahmen liegt in einem Umfeld mit weniger als <b>601 Einwohnern je km²</b> (Median), ein Viertel unter 120, ein Viertel über 3.172. Bei 60,1&nbsp;% der Maßnahmen liegt der Wert bei 300 und mehr Einwohnern je km², bei 36,7&nbsp;% bei 1.500 und mehr. Zum Vergleich: In Zellen ab 1.500 Einwohnern je km² wohnen 57,6&nbsp;% der Bevölkerung. Nach Länge liegt das Gewicht im dünner besiedelten Umfeld: 534,5&nbsp;km (54,1&nbsp;%) gehören zu Maßnahmen mit weniger als 300 Einwohnern je km².<span class="vorbehalt">Die Grenzen 300 und 1.500 sind die Zellschwellen, mit denen Eurostat Stadtcluster und Stadtzentren abgrenzt (Degree of Urbanisation). Übernommen sind nur die Schwellen, nicht die Klassifikation. Die Zensuswerte sind zur Geheimhaltung leicht verändert.</span></p></div></div>
 </div>
 <div class="wechselband" aria-hidden="true"><i></i></div>
 <div class="section wechsel"><h2 id="abstellanlagen">Abstellanlagen<span class="note">1.227 Standorte &middot; 22.736 gemeldete Stellplätze</span></h2>
@@ -4176,74 +4207,124 @@ function esc2(s) {
                   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* ------------------------------------------------------------------ Saeulen
-   Fuer Verteilungen ueber geordnete Klassen. Waagerechte Balken sortieren
-   nach Groesze — bei Klassen ist aber die REIHENFOLGE die Aussage, und die
-   geht dabei verloren. */
-/* zweit (seit DB133, wahlweise): ein zweiter Wert klein unter dem ersten,
-   {feld, einheit, dez} - bei den Laengenklassen die km zur Anzahl. */
-function saeulen(ziel, eintraege, feld, einheit, dez, beschr, zweit) {
+/* ------------------------------------------------------- Liegende Balken
+   (DB139) Ersetzt die stehenden Saeulen (DB132-DB138) bei Laengenklassen,
+   Raumtyp und Dichte. Andreas, 15.12.2026: "finde ich es schwer die
+   abbildungen zu lesen. vor allem wegen der schlechten achsenbeschriftung
+   ... vllt die zahlen in die balken schreiben und die beschriftung
+   ausfuehrlicher / visuell praegnanter machen". Zwei Entwuerfe gezeigt
+   (liegend / stehend), gewaehlt: liegend. Dazu: "es ist nicht noetig dass
+   sowohl km als auch massnahmenanzahl gleichzeitig stehen, eins von beidem
+   reicht, dafuer ist ja der umschalter da".
+   - Name links in voller Laenge. Stehend mussten sieben Raumtypen in
+     schmale Spalten und zerfielen in "Klein-staedti-scher".
+   - EINE Zahl, im Balken. Passt sie nicht hinein, steht sie dicht
+     dahinter. Die andere Groesze steht im Tooltip.
+   - Die Kopfzeile benennt beide Spalten, Gruppen ("Stadtregion") stehen
+     als Zwischenueberschrift.
+   - ⚠️ NICHT nach Groesze sortiert: bei Klassen und Raumtypen ist die
+     Reihenfolge selbst die Aussage (deshalb standen sie bis DB138 als
+     Saeulen). Liegend bleibt sie erhalten, von oben nach unten.
+   - Schrift im Balken weiss oder fast schwarz, je nachdem, was auf der
+     Fuellung mehr Kontrast hat — nie in der Datenfarbe.
+   o:   Umschalter-Option {feld, einheit, dez, kopf, zweit}
+   opt: {kopf: Name der linken Spalte, lw: ihre Breite in px,
+         beschr: Zeile unter dem Diagramm} */
+var LB_DUNKEL = '#17222b';
+
+function lbKontrast(f) {
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(f).trim()), r, g, b, q;
+  if (m) {
+    q = parseInt(m[1], 16); r = q >> 16; g = (q >> 8) & 255; b = q & 255;
+  } else {
+    q = String(f).match(/\d+/g);
+    if (!q) { return '#fff'; }
+    r = +q[0]; g = +q[1]; b = +q[2];
+  }
+  function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  var L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  var Ld = 0.0145;   /* LB_DUNKEL */
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / (Ld + 0.05)) ? '#fff' : LB_DUNKEL;
+}
+
+/* Platzbedarf einer Zahl im Balken, grob geschaetzt und auf 4 px
+   aufgerundet: 18 px Rand, je Ziffer knapp 10 px (fett, gleich breite
+   Ziffern), je Komma/Punkt 4,5 px, dazu 3 px Luft. Nachgemessen am
+   15.12.2026: "36" braucht 37 px, "171" 47 px. Die CSS-Regeln zu den
+   Klassen w32 bis w72 stehen bei .lb-spur. */
+function lbBreite(t) {
+  var z = (String(t).match(/\d/g) || []).length, p = String(t).length - z;
+  var w = Math.ceil((18 + 9.8 * z + 4.5 * p + 3) / 4) * 4;
+  return 'w' + Math.min(72, Math.max(32, w));
+}
+
+function lbalken(ziel, eintraege, o, opt) {
   var box = document.getElementById(ziel);
   if (!box || !eintraege || !eintraege.length) { return; }
+  opt = opt || {};
+  var feld = o.feld, z2 = o.zweit;
   dlMerke(ziel, eintraege, null, { wert: feld });
   var max = 0;
-  eintraege.forEach(function (x) { if ((x[feld] || 0) > max) max = x[feld]; });
+  eintraege.forEach(function (x) { if ((x[feld] || 0) > max) { max = x[feld]; } });
   if (!max) { max = 1; }
-  box.className = 'saeulen';
-  box.innerHTML = eintraege.map(function (x, i) {
-    var hoch = Math.max(1.5, (x[feld] || 0) / max * 100);
-    /* Klammerzahl nur, wenn die Anzahl nicht ohnehin als zweite Zeile
-       darunter steht (DB138, km-Bild der Umfeld-Diagramme). */
-    var klammer = x.n !== undefined && feld !== 'n' &&
-      !(zweit && zweit.feld === 'n');
-    var titel = x.wert + ': ' + nf(x[feld], dez) + ' ' + einheit +
-      (klammer ? ' (' + nf(x.n) + ')' : '') +
-      (zweit ? ', ' + nf(x[zweit.feld], zweit.dez) + ' ' + zweit.einheit : '');
-    return '<div class="sl" title="' + esc2(titel) + '">' +
-      '<div class="stab"><i style="height:' + hoch.toFixed(1) + '%;' +
-      'background:' + (x.farbe || pal(i, eintraege.length)) + '"></i></div>' +
-      '<div class="sw">' + nf(x[feld], dez) +
-      (klammer ? ' <span class="kl">(' + nf(x.n) + ')</span>' : '') +
-      /* "km" bleibt an der Zahl, "Maßnahmen" darf in schmalen Saeulen in
-         die naechste Zeile, sonst ragt es in die Nachbarsaeule. */
-      (zweit ? '<span class="kl zweit">' + nf(x[zweit.feld], zweit.dez) +
-               (zweit.einheit.length > 3 ? ' ' : '&nbsp;') + zweit.einheit +
-               '</span>' : '') + '</div>' +
-      /* Geschuetztes Leerzeichen vor der Einheit (DB132): sonst bricht
-         "1.000-2.500 m" so um, dass das "m" allein in der zweiten Zeile
-         steht. */
-      '<div class="sb">' + esc2(x.wert).replace(/ (m|km)$/, '&nbsp;$1') +
-      '</div></div>';
-  }).join('');
-  /* Gruppenzeile (DB137): tragen die Eintraege ein Feld "gruppe", steht
-     unter den Saeulen je Gruppe eine Klammer mit ihrem Namen — bei den
-     Raumtypen "Stadtregion" ueber vier und "Laendliche Region" ueber drei
-     Saeulen. Breite je Gruppe = ihre Saeulen plus die Luecken dazwischen,
-     damit die Klammer genau unter ihren Saeulen sitzt (gap 7px wie oben). */
-  var nach = '', gr = [];
-  eintraege.forEach(function (x) {
-    if (!x.gruppe) { return; }
-    if (gr.length && gr[gr.length - 1].name === x.gruppe) { gr[gr.length - 1].n++; }
-    else { gr.push({ name: x.gruppe, n: 1 }); }
-  });
-  if (gr.length) {
-    var N = eintraege.length;
-    nach += '<div class="sgruppen" data-zu="' + ziel + '">' + gr.map(function (g) {
-      return '<span style="flex:0 0 calc((100% - ' + (N - 1) * 7 + 'px) * ' +
-        g.n + ' / ' + N + ' + ' + (g.n - 1) * 7 + 'px)">' + esc2(g.name) +
-        '</span>';
-    }).join('') + '</div>';
+  var zeilen = box.querySelectorAll('.lb-z');
+  if (zeilen.length === eintraege.length && box.__lbFeld !== undefined) {
+    /* Gleiche Reihe, andere Groesze: an Ort und Stelle aendern, damit die
+       Balken sichtbar an ihre neue Laenge wandern. */
+    box.querySelector('.lb-kopf span:last-child').textContent = o.kopf || o.einheit;
+    eintraege.forEach(function (x, k) {
+      var a = (x[feld] || 0) / max, i = zeilen[k].querySelector('i');
+      var t = nf(x[feld], o.dez);
+      i.style.width = (a * 100).toFixed(2) + '%';
+      i.className = lbBreite(t);
+      i.firstChild.textContent = t;
+      zeilen[k].title = lbTitel(x, o);
+    });
+  } else {
+    box.className = 'lb';
+    box.style.setProperty('--lw', (opt.lw || 118) + 'px');
+    var h = '<div class="lb-kopf"><span>' + esc2(opt.kopf || '') + '</span><span>' +
+      esc2(o.kopf || o.einheit) + '</span></div>', g = null;
+    eintraege.forEach(function (x, k) {
+      if (x.gruppe && x.gruppe !== g) {
+        g = x.gruppe;
+        h += '<div class="lb-gruppe"><span></span><span>' + esc2(g) + '</span></div>';
+      }
+      var a = (x[feld] || 0) / max, f = x.farbe || pal(k, eintraege.length);
+      h += '<div class="lb-z" title="' + esc2(lbTitel(x, o)) + '">' +
+        /* Geschuetztes Leerzeichen vor der Einheit: "1.000-2.500 m" soll
+           nicht so umbrechen, dass das "m" allein steht. */
+        '<div class="lb-n">' + esc2(x.wert).replace(/ (m|km)$/, '&nbsp;$1') +
+        '</div><div class="lb-spur"><i class="' + lbBreite(nf(x[feld], o.dez)) +
+        '" style="width:' + (a * 100).toFixed(2) + '%;background:' + f +
+        ';color:' + lbKontrast(f) + '"><b>' + nf(x[feld], o.dez) +
+        '</b></i></div></div>';
+    });
+    box.innerHTML = h;
   }
-  if (beschr) {
-    nach += '<p class="achse" data-zu="' + ziel + '">' + beschr + '</p>';
-  }
-  if (nach) {
-    /* Bei erneutem Zeichnen nicht doppelt anhaengen. */
-    var alt = box.parentNode.querySelectorAll('[data-zu="' + ziel + '"]');
-    for (var ai = 0; ai < alt.length; ai++) { alt[ai].parentNode.removeChild(alt[ai]); }
-    box.insertAdjacentHTML('afterend', nach);
+  box.__lbFeld = feld;
+  /* Quellenzeile unter dem Diagramm, bei erneutem Zeichnen nicht doppelt. */
+  var alt = box.parentNode.querySelectorAll('[data-zu="' + ziel + '"]');
+  for (var ai = 0; ai < alt.length; ai++) { alt[ai].parentNode.removeChild(alt[ai]); }
+  if (opt.beschr) {
+    box.insertAdjacentHTML('afterend', '<p class="achse" data-zu="' + ziel + '">' +
+                           opt.beschr + '</p>');
   }
 }
+
+/* Im Tooltip stehen BEIDE Groeszen: die gezeigte und die andere. */
+function lbTitel(x, o) {
+  return (x.typ || x.wert) + ': ' + nf(x[o.feld], o.dez) + ' ' + o.einheit +
+    (o.zweit ? ' · ' + nf(x[o.zweit.feld], o.zweit.dez) + ' ' + o.zweit.einheit : '');
+}
+
+/* Umschalter fuer alle drei (erst die Anzahl, wie seit DB132). */
+var UM_LB = [
+  {name: 'Maßnahmen', feld: 'n', einheit: 'Maßnahmen', kopf: 'Maßnahmen', dez: 0,
+   zweit: {feld: 'km', einheit: 'km', dez: 1}},
+  {name: 'km', feld: 'km', einheit: 'km', kopf: 'Kilometer', dez: 1,
+   zweit: {feld: 'n', einheit: 'Maßnahmen', dez: 0}}
+];
 
 /* ------------------------------------------------------------------ Treemap
    Fuer Anteile am Ganzen, wenn es viele Auspraegungen gibt: die FLAECHE
@@ -8686,49 +8767,26 @@ zeitreihe('c-jahr-km', V.strecken_nach_fertig_jahr, 'km', 'km', 1);
 /* Laengenklassen als Saeulen in ihrer eigenen Reihenfolge: bei Klassen ist
    die Reihenfolge die Aussage, Sortieren nach Groesze zerstoert sie. */
 if (K.verteilung && K.verteilung.laengenklassen) {
-  /* Ohne Beschriftungszeile: derselbe Satz steht schon als Hinweis
-     ueber dem Diagramm. */
-  /* Seit DB132 nach ZAHL der Maszanahmen (Andreas: "in den balken
-     bitte nicht die kilometer anzeigen sondern die massnahmenanzahl"). */
-  /* Die Kilometersumme je Klasse steht seit DB133 klein unter der Zahl
-     (Andreas: "die kilometersumme je klasse nochmal iwo klein erwaehnen"). */
-  saeulen('c-lk', K.verteilung.laengenklassen, 'n', 'Maßnahmen', 0, null,
-          {feld: 'km', einheit: 'km', dez: 1});
+  /* Seit DB132 zuerst nach ZAHL der Maszanahmen (Andreas: "in den balken
+     bitte nicht die kilometer anzeigen sondern die massnahmenanzahl"), die
+     km je Klasse (DB133) seit DB139 ueber den Umschalter statt klein
+     darunter. */
+  umschalterBauen('lk', UM_LB, function (o) {
+    lbalken('c-lk', K.verteilung.laengenklassen, o, { kopf: 'Länge', lw: 118 });
+  });
   /* Raumtyp und Einwohnerdichte (DB137). Farben wie im Ring "Laenge je
      Raumtyp": petrol = Stadt, rost = Land. Bei der Dichte laufen die
      Klassen von duenn nach dicht, die Farben deshalb von rost nach petrol
-     — dieselbe Farbe meint auf der ganzen Seite denselben Pol. */
-  /* Umschalter Maszanahmen / km (DB138, Andreas: "bitte ein switch um
-     nach km und massnahmenanzahl die balken anzeigen zu lassen"). Erst
-     die Anzahl — so standen beide Diagramme seit DB137. Die jeweils
-     andere Groesze steht klein unter der Saeule.
-     Der Hinweis im Kopf wird mitgeschaltet. Er kommt aus der Seite
-     (dort steht er fuer die Anzahl), damit er nur an EINER Stelle
-     geschrieben steht; fuer km wird nur sein Schluss getauscht. */
-  function umUmfeld(id) {
-    var box = document.getElementById('um-' + id);
-    var hp = box && box.closest ? box.closest('.chartbox') : null;
-    hp = hp ? hp.querySelector('p.hint') : null;
-    var alt = 'Zahl der Maßnahmen, darunter klein die Kilometer';
-    var hKm = hp && hp.innerHTML.indexOf(alt) >= 0
-      ? hp.innerHTML.replace(alt, 'Kilometer, darunter klein die Zahl der Maßnahmen')
-      : null;
-    return [
-      {name: 'Maßnahmen', feld: 'n', einheit: 'Maßnahmen', dez: 0,
-       zweit: {feld: 'km', einheit: 'km', dez: 1}},
-      {name: 'km', feld: 'km', einheit: 'km', dez: 1,
-       zweit: {feld: 'n', einheit: 'Maßnahmen', dez: 0}, hinweis: hKm}
-    ];
-  }
+     — dieselbe Farbe meint auf der ganzen Seite denselben Pol.
+     Umschalter seit DB138, liegende Balken seit DB139. */
   if (UMFELD.raumtyp) {
     var RS_E = UMFELD.raumtyp.map(function (x, i) {
       return { wert: x.wert, gruppe: x.gruppe, n: x.n, km: x.km,
                typ: x.typ, farbe: RAUM_RINGE.p7[i] };
     });
-    umschalterBauen('rs-st', umUmfeld('rs-st'), function (o) {
-      saeulen('c-rs-st', RS_E, o.feld, o.einheit, o.dez,
-        'Quelle: RegioStaR, Bundesministerium für Verkehr (Gebietsstand 2020)',
-        o.zweit);
+    umschalterBauen('rs-st', UM_LB, function (o) {
+      lbalken('c-rs-st', RS_E, o, { kopf: 'Raumtyp', lw: 150,
+        beschr: 'Quelle: RegioStaR, Bundesministerium für Verkehr (Gebietsstand 2020)' });
     });
   }
   if (UMFELD.dichte) {
@@ -8737,12 +8795,10 @@ if (K.verteilung && K.verteilung.laengenklassen) {
     var DI_E = UMFELD.dichte.map(function (x, i) {
       return { wert: x.wert, n: x.n, km: x.km, farbe: PD[i % PD.length] };
     });
-    umschalterBauen('dichte', umUmfeld('dichte'), function (o) {
-      saeulen('c-dichte', DI_E, o.feld, o.einheit, o.dez,
-        'Einwohner je km² &middot; Quelle: Zensus 2022, &copy; Statistische '
-        + 'Ämter des Bundes und der Länder '
-        + '<span style="white-space:nowrap">(dl-de/by-2-0)</span>',
-        o.zweit);
+    umschalterBauen('dichte', UM_LB, function (o) {
+      lbalken('c-dichte', DI_E, o, { kopf: 'Einwohner je km²', lw: 132,
+        beschr: 'Quelle: Zensus 2022, &copy; Statistische Ämter des Bundes '
+          + 'und der Länder <span style="white-space:nowrap">(dl-de/by-2-0)</span>' });
     });
   }
 }
