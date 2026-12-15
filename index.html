@@ -1386,6 +1386,35 @@ body:not(.hoch) .leiste a.marke:hover,.leiste.fest a.marke:hover{
 .fbgruppe{margin:0 0 13px}
 .fbtitel{font-size:.75rem;font-weight:620;color:var(--text);margin:0 0 6px}
 .fbleer{color:var(--muted);font-style:italic;font-size:.75rem;margin:0}
+/* Der Weg von der Maszanahme auf die Karte (DB120). Ein Knopf, kein Link:
+   Es wird keine Adresse geladen, sondern die Ansicht gewechselt. */
+.zurkarte{margin:11px 0 0}
+.kartenlink{display:inline-flex;align-items:center;gap:7px;font:inherit;
+  font-size:.75rem;font-weight:560;cursor:pointer;color:var(--accent-tief);
+  background:#fff;border:1px solid var(--border);border-radius:999px;
+  padding:6px 13px 6px 11px;transition:border-color .15s,background .15s}
+.kartenlink:before{content:"";width:13px;height:13px;flex:none;
+  border:1.6px solid currentColor;border-radius:50% 50% 50% 2px;
+  transform:rotate(-45deg)}
+.kartenlink:hover,.kartenlink:focus-visible{border-color:var(--accent-tief);
+  /* ⚠️ --sanft gibt es in diesem Blatt nicht; der sehr helle Grundton der
+     Seite ist --bg. Eine unbekannte Variable waere stillschweigend
+     ignoriert worden und der Knopf beim Zeigen unveraendert geblieben. */
+  background:var(--bg)}
+
+/* Vorher → Nachher in einer Zelle (DB119). Der Pfeil tritt zurueck, die
+   beiden Werte tragen das Gewicht. */
+/* ⚠️ Nur fuer Vorlesesoftware. Der Pfeil ist aria-hidden; ohne diesen Text
+   laese ein Screenreader "2,3 m 2,5 m" ohne jeden Zusammenhang. Die Klasse
+   gab es hier noch nicht — ohne sie stuende "wird zu" sichtbar in der
+   Zelle. clip-path statt display:none, weil Vorlesesoftware Verborgenes
+   ueberspringt. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap}
+.mz dd.vn{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.mz dd.vn .pf{color:var(--muted);font-weight:400;flex:none}
+.mz dd.vn .vnleer{color:var(--muted);font-weight:400;font-style:italic;
+  font-size:.9375em}
 .fbliste{margin:0;display:grid;gap:7px}
 .fbz{display:grid;grid-template-columns:1fr auto;gap:4px 13px;
   font-size:.75rem;align-items:baseline}
@@ -3107,6 +3136,31 @@ function sp(n) {
 
 /* Blatt 1: die Zahlen. Texte als inlineStr — damit entfaellt sharedStrings
    und die Datei bleibt in einem Stueck lesbar. */
+/* ⚠️ Ohne Kopf steht die Tabelle nackt da: Wer die Datei in einem Monat
+   wiederfindet, sieht Spalten voller Zahlen und weiss nicht mehr, was sie
+   zeigen, woher sie stammen und wie belastbar sie sind (Andreas,
+   15.12.2026: "da fehlt eine überschrift/ kurzbeschreibung was die zahlen
+   darstellen"). Der Vorbehalt steht deshalb IN der Datei und nicht nur im
+   Fenster davor — das Fenster sieht nur, wer sie herunterlaedt, die Datei
+   aber wird weitergereicht. */
+function kopfZeilen(titel, nz, quelle) {
+  var z = [];
+  z.push({ t: titel, s: 2 });
+  z.push({ t: 'MoveOn2 \u2013 Radverkehrsma\u00dfnahmen der Kommunen', s: 3 });
+  z.push({ t: '' });
+  z.push({ t: 'Gezeigt wird, was Kommunen gemeldet haben \u2013 nicht der ' +
+              'gesamte Radwegebau in Deutschland.', s: 3 });
+  z.push({ t: 'Vorl\u00e4ufige Zahlen aus einem laufenden ' +
+              'Forschungsprojekt, ohne Gew\u00e4hr f\u00fcr Richtigkeit und ' +
+              'Vollst\u00e4ndigkeit.', s: 3 });
+  if (quelle) { z.push({ t: quelle, s: 3 }); }
+  z.push({ t: nz + (nz === 1 ? ' Zeile' : ' Zeilen') +
+              (K && K.stand && K.stand.datum ? '  \u00b7  Stand ' +
+               datum(K.stand.datum) : ''), s: 3 });
+  z.push({ t: '' });
+  return z;
+}
+
 function blattZahlen(spalten, reihen, opt) {
   var x = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
@@ -3128,17 +3182,25 @@ function blattZahlen(spalten, reihen, opt) {
     x.push('<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + br + '" customWidth="1"/>');
   }
   x.push('</cols><sheetData>');
-  /* Kopfzeile */
-  x.push('<row r="1">');
+  /* Erst der Kopfbereich, dann die Tabelle. */
+  var kz = (opt && opt.kopf) || [], zi = 0, k;
+  for (k = 0; k < kz.length; k++) {
+    zi++;
+    if (kz[k].t === '') { continue; }   /* Leerzeile: nur Abstand */
+    x.push('<row r="' + zi + '"><c r="A' + zi + '" t="inlineStr" s="' +
+           (kz[k].s || 0) + '"><is><t>' + xe(kz[k].t) + '</t></is></c></row>');
+  }
+  var kopfZ = zi + 1;
+  x.push('<row r="' + kopfZ + '">');
   for (c = 0; c < spalten.length; c++) {
-    x.push('<c r="' + sp(c) + '1" t="inlineStr" s="1"><is><t>' +
+    x.push('<c r="' + sp(c) + kopfZ + '" t="inlineStr" s="1"><is><t>' +
            xe(dlKopf(spalten[c], opt)) + '</t></is></c>');
   }
   x.push('</row>');
   for (var r = 0; r < reihen.length; r++) {
-    x.push('<row r="' + (r + 2) + '">');
+    x.push('<row r="' + (r + kopfZ + 1) + '">');
     for (c = 0; c < spalten.length; c++) {
-      var v = reihen[r][spalten[c]], ad = sp(c) + (r + 2);
+      var v = reihen[r][spalten[c]], ad = sp(c) + (r + kopfZ + 1);
       if (v === null || v === undefined || v === '') { continue; }
       if (typeof v === 'number' && isFinite(v)) {
         x.push('<c r="' + ad + '"><v>' + v + '</v></c>');
@@ -3184,11 +3246,16 @@ function cacheNum(werte) {
   return s.join('') + '</c:numCache>';
 }
 
-function chartXml(art, titel, blatt, nz, wertSp, katSp, wertName, kWerte, vWerte) {
+/* ⚠️ z1 ist die erste DATENZEILE. Seit der Kopfbereich auf Blatt 1 steht,
+   beginnen die Zahlen nicht mehr in Zeile 2 — ohne diesen Versatz zeigten
+   die Bezuege auf die Ueberschrift und die ersten Zeilen des Vorbehalts,
+   und das Diagramm haette beim Neuberechnen in Excel Unsinn ergeben. Der
+   Cache haette das verdeckt: Beim Oeffnen saehe alles richtig aus. */
+function chartXml(art, titel, blatt, nz, wertSp, katSp, wertName, kWerte, vWerte, z1) {
   var b = "'" + blatt.replace(/'/g, "''") + "'";
-  var katF = b + '!$' + sp(katSp) + '$2:$' + sp(katSp) + '$' + (nz + 1);
-  var valF = b + '!$' + sp(wertSp) + '$2:$' + sp(wertSp) + '$' + (nz + 1);
-  var namF = b + '!$' + sp(wertSp) + '$1';
+  var katF = b + '!$' + sp(katSp) + '$' + z1 + ':$' + sp(katSp) + '$' + (nz + z1 - 1);
+  var valF = b + '!$' + sp(wertSp) + '$' + z1 + ':$' + sp(wertSp) + '$' + (nz + z1 - 1);
+  var namF = b + '!$' + sp(wertSp) + '$' + (z1 - 1);
   var kreis = (art === 'kreis'), punkt = (art === 'punkt'), linie = (art === 'linie');
   /* "bar" ist liegend, "col" stehend. Viele Kategorien lesen sich liegend
      besser — die Beschriftung passt dann nebeneinander. */
@@ -3353,14 +3420,20 @@ function xlsxBauen(titel, spalten, reihen, art, wertSp, katSp, opt) {
   zu('xl/styles.xml',
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>' +
-    '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+    '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="14"/><name val="Calibri"/></font>' +
+    '<font><sz val="10"/><color rgb="FF5A6472"/><name val="Calibri"/></font>' +
+    '</fonts>' +
     '<fills count="2"><fill><patternFill patternType="none"/></fill>' +
     '<fill><patternFill patternType="gray125"/></fill></fills>' +
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+    '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '</cellXfs>' +
     '</styleSheet>');
 
   zu('xl/worksheets/sheet1.xml', blattZahlen(spalten, reihen, opt));
@@ -3419,9 +3492,11 @@ function xlsxBauen(titel, spalten, reihen, art, wertSp, katSp, opt) {
     kW.push(reihen[i][spalten[katSp]]);
     vW.push(reihen[i][spalten[wertSp]]);
   }
+  /* Wie viele Zeilen der Kopf belegt — die Tabelle beginnt darunter. */
+  var kopfN = ((opt && opt.kopf) || []).length;
   zu('xl/charts/chart1.xml',
      chartXml(art, titel, BLATT, nz, wertSp, katSp,
-              dlKopf(spalten[wertSp], opt), kW, vW));
+              dlKopf(spalten[wertSp], opt), kW, vW, kopfN + 2));
   return zipBauen(dat);
 }
 
@@ -3555,7 +3630,12 @@ function dlSpeichern(titel, reihen, opt) {
   var spalten = dlSpalten(reihen);
   var ax = dlAchsen(spalten, reihen, opt);
   var art = (opt && opt.art) || 'balken';
-  var u8 = xlsxBauen(titel, spalten, reihen, art, ax.wert, ax.kat, opt);
+  /* Der Kopf wird hier erzeugt, nicht in der Zeichenfunktion: Er haengt am
+     Titel und an der Zeilenzahl, die erst beim Speichern feststehen. */
+  var o2 = {}, s;
+  for (s in (opt || {})) { if (opt.hasOwnProperty(s)) { o2[s] = opt[s]; } }
+  o2.kopf = kopfZeilen(titel, reihen.length, (opt && opt.quelle) || '');
+  var u8 = xlsxBauen(titel, spalten, reihen, art, ax.wert, ax.kat, o2);
   var b = new Blob([u8], { type: 'application/vnd.openxmlformats-' +
                                  'officedocument.spreadsheetml.sheet' });
   var a = document.createElement('a');
@@ -5508,8 +5588,17 @@ function popup(p, felder) {
      nicht eindeutig finden, und ein Link, der ins Leere faellt, ist
      schlechter als keiner. */
   if (p.ags && p.gemeinde) {
+    /* ⚠️ Seit DB121 fuehrt der Link zu DIESER Maszanahme, nicht mehr nur
+       zu ihrer Gemeinde (Andreas, 15.12.2026: "dann soll direkt der
+       steckbrief der speziellen maszanahme geoeffnet werden"). Wer auf der
+       Karte einen Punkt antippt, meint diesen Punkt — der Weg ueber die
+       Gemeindeliste war ein Umweg, auf dem man die eben angetippte
+       Maszanahme unter bis zu mehreren hundert anderen wiederfinden
+       musste. Die Gemeinde wird weiterhin geladen; sie ist der Rahmen,
+       in dem der Steckbrief steht. */
     h += '<a class="zum-sb" href="#gemeinde" data-ags="' + esc2(p.ags) +
-      '">Alles aus ' + esc2(p.gemeinde) + ' im Steckbrief &rarr;</a>';
+      '" data-k="' + esc2(p.kennung || '') +
+      '">zum Ma\u00dfnahmensteckbrief &rarr;</a>';
   }
   return h;
 }
@@ -6141,6 +6230,47 @@ var KARTE_NACH_ID = {};
    kennzahlen.json tragen nur `wert` bzw. `name`, und beide stimmen mit der
    Eigenschaft `name` in GEBIET_land ueberein.
    --------------------------------------------------------------------- */
+/* ---------- Von der Maszanahme auf die Karte (DB120) --------------------
+   Andreas, 15.12.2026: "im steckbrief soll auch immer ein link zur karte
+   stecken womit man direkt zur maszanahmenstelle zoomt."
+
+   ⚠️ Der Sprung laeuft ueber die SUCHE der Karte, nicht ueber eine eigene
+   Zoom-Logik: Das Suchfeld bekommt die Kennung, und weil die eindeutig ist
+   (sie steht im Suchtext jeder Maszanahme), bleibt genau ein Treffer uebrig
+   — worauf die Karte von sich aus dorthin springt. Das nutzt erprobte
+   Mechanik und haelt Karte, Filterleiste und Trefferzaehler beieinander;
+   ein eigenes fitBounds haette die Karte zwar bewegt, aber die Anzeige
+   darunter haette weiter alle 853 Maszanahmen gemeldet. */
+function zurMassnahme(kennung, istPunkt) {
+  if (!kennung) { return; }
+  var feld = istPunkt ? 'q-pk' : 'q-st';
+  location.hash = 'karten';
+  var versuch = 0;
+  var takt = window.requestAnimationFrame ||
+    function (fn) { return setTimeout(fn, 16); };
+  (function hin() {
+    var el = document.getElementById(feld);
+    var kartenId = istPunkt ? 'map-pk' : 'map-st';
+    var box = document.getElementById(kartenId);
+    /* Wie bei zurKarte(): erst handeln, wenn die Seite wirklich sichtbar
+       ist — location.hash schaltet nicht sofort um. */
+    if (!el || !box || box.offsetWidth < 80) {
+      if (versuch++ < 180) { takt(hin); }
+      return;
+    }
+    if (KARTE_NACH_ID[kartenId]) { KARTE_NACH_ID[kartenId].invalidateSize(); }
+    el.value = kennung;
+    /* Das Ereignis von Hand ausloesen: Ein gesetzter Wert allein loest
+       kein input aus. */
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    /* Die Suche wartet 220 ms, bevor sie springt — danach den Blick auf
+       die Karte lenken, nicht auf das Feld. */
+    setTimeout(function () {
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 320);
+  })();
+}
+
 function zurKarte(landName) {
   if (!landName) { return; }
   location.hash = 'karten';
@@ -7249,22 +7379,24 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
     ['Angaben der Kommune zur Ma\u00dfnahme', [
       ['Kategorie laut Fragebogen', 'fb_kategorie'],
       ['F\u00f6rderprogramm Stadt und Land', 'fb_stadt_land'],
-      /* Erst alles "vorher", dann alles "nachher" — und die Breite
-         direkt unter der Fuehrung. Das ist kein Schoenheitsgrund:
-         260 Maszanahmen geben "0,0 m" als Breite vorher an, und bei
-         247 davon steht darueber "Mischverkehr / keine gesonderte
-         Radverkehrsfuehrung" oder "kein fuer den Radverkehr nutzbarer
-         Weg vorhanden" (nachgezaehlt am 14.12.2026). Die Null ist dort
-         also richtig — es gab vorher nichts — und nur neben der
-         Fuehrungsangabe als das zu erkennen. */
+      /* ⚠️ Die Breite steht direkt neben der Fuehrung vorher. Das ist
+         kein Schoenheitsgrund: 260 Maszanahmen geben "0,0 m" als Breite
+         vorher an, und bei 247 davon lautet die Fuehrung "Mischverkehr /
+         keine gesonderte Radverkehrsfuehrung" oder "kein fuer den
+         Radverkehr nutzbarer Weg vorhanden" (nachgezaehlt am 14.12.2026).
+         Die Null ist dort also richtig — es gab vorher nichts — und nur
+         neben der Fuehrungsangabe als das zu erkennen. */
       ['Radverkehrsf\u00fchrung vorher', 'fb_fuehrung_vorher'],
-      ['Breite vorher', 'fb_breite_vorher', 'm'],
+      /* Die beiden echten Paare: in EINER Zelle, mit Pfeil. Wonach
+         "nachher" nicht gefragt wurde, bleibt einzeln stehen und traegt
+         "vorher" bzw. "nachher" weiter im Namen — sonst liest man eine
+         Angabe als Vergleich, der sie nicht ist. */
+      ['Breite', 'fb_breite_vorher', 'vn', 'fb_breite_nachher', 'm'],
+      ['Zul\u00e4ssige Geschwindigkeit', 'fb_tempo_vorher', 'vn',
+       'fb_tempo_nachher'],
       ['Oberfl\u00e4chenbelag vorher', 'fb_belag_vorher'],
-      ['Zul\u00e4ssige Geschwindigkeit vorher', 'fb_tempo_vorher'],
-      ['Breite nachher', 'fb_breite_nachher', 'm'],
       ['Baulich getrennt (nachher)', 'fb_getrennt_nachher'],
       ['Art der Trennung (nachher)', 'fb_trennung_nachher'],
-      ['Zul\u00e4ssige Geschwindigkeit nachher', 'fb_tempo_nachher'],
       ['Anmerkung der Kommune', 'fb_kommentar']]],
     ['Stadt und Land', [
       ['Als Stadt und Land gemeldet', 'sul'],
@@ -7344,12 +7476,42 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
     tab.addEventListener('keydown', los);
   }
 
+  function leerFeld(v) { return v === null || v === undefined || v === ''; }
+
+  /* Eine Haelfte des Vorher-Nachher-Paares. Fehlt sie, steht das
+     ausdruecklich da — bei einem Vergleich ist die Luecke selbst eine
+     Angabe, und ein stillschweigend weggelassener Wert sieht aus, als
+     haette sich nichts geaendert. */
+  function vnTeil(v, einheit) {
+    if (leerFeld(v)) { return '<span class="vnleer">nicht angegeben</span>'; }
+    if (einheit === 'm') { return '<b>' + nf(v, 1) + '\u00a0m</b>'; }
+    return '<b>' + esc(String(v)) + '</b>';
+  }
+
   function massnahmeFelder(q, gruppen) {
     var h = '';
     gruppen.forEach(function (g) {
       var zeilen = '';
       g[1].forEach(function (f) {
         var v = q[f[1]], art = f[2];
+        /* ⚠️ Vorher und Nachher gehoeren in EINE Zelle, nicht in zwei
+           nebeneinander (Andreas, 15.12.2026: "so dass vorher / nachher
+           immer nebeneinander steht, fuer den besseren vergleich").
+           Zwei Zellen taugen dafuer nicht: Das Raster ist auto-fit, die
+           Spaltenzahl haengt an der Fensterbreite — ein Paar kann also
+           jederzeit auf zwei Zeilen fallen, und genau das war im Bild zu
+           sehen ("Breite vorher" ganz rechts, "Breite nachher" eine Zeile
+           tiefer ganz links). In einer Zelle mit Pfeil steht der Vergleich
+           immer zusammen, bei jeder Breite. */
+        if (art === 'vn') {
+          var vv = q[f[1]], nn = q[f[3]], ein = f[4] || '';
+          if (leerFeld(vv) && leerFeld(nn)) { return; }
+          zeilen += '<div class="mz"><dt>' + f[0] + '</dt><dd class="vn">' +
+            vnTeil(vv, ein) + '<span class="pf" aria-hidden="true">\u2192</span>' +
+            '<span class="sr">wird zu</span>' + vnTeil(nn, ein) +
+            '</dd></div>';
+          return;
+        }
         if (v === null || v === undefined || v === '') { return; }
         if (art === 'b') { v = v ? 'ja' : 'nein'; }
         else if (art === 'km') { v = nf(v / 1000, 3) + ' km'; }
@@ -7370,6 +7532,15 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
         h += '<h5>' + g[0] + '</h5><dl class="mliste">' + zeilen + '</dl>';
       }
     });
+    /* Ein Steckbrief ohne Weg zur Karte laesst den Leser mit der Frage
+       zurueck, WO das liegt. Punktmaszanahmen haben keine Kennung in
+       diesem Feld — fuer sie traegt der Knopf die Nummer, die ihre Karte
+       kennt. */
+    if (q.kennung) {
+      h += '<p class="zurkarte"><button type="button" class="kartenlink" ' +
+        'data-kennung="' + esc(String(q.kennung)) + '">' +
+        'Auf der Karte zeigen</button></p>';
+    }
     return h;
   }
 
@@ -7872,6 +8043,17 @@ if (K.normierung && K.normierung.land) {
   ]);
 })();
 
+/* ⚠️ Am Dokument, nicht am Knopf: Die Steckbriefe entstehen erst beim
+   Aufklappen, ein Listener am Knopf gaebe es zu diesem Zeitpunkt noch
+   nicht. Punktmaszanahmen tragen eine Kennung, die mit "P-" beginnt —
+   daran haengt, welche der beiden Karten gemeint ist. */
+document.addEventListener('click', function (ev) {
+  var k = ev.target && ev.target.closest && ev.target.closest('.kartenlink');
+  if (!k) { return; }
+  var kn = k.getAttribute('data-kennung');
+  zurMassnahme(kn, /^P-/.test(kn || ''));
+});
+
 karte('map-st', ST, 'chips-st', 'q-st', 'tr-st', false);
 karte('map-pk', PK, 'chips-pk', 'q-pk', 'tr-pk', true);
 
@@ -8161,8 +8343,37 @@ document.addEventListener('click', function (ev) {
        die Seite stehen, statt wortlos nichts zu tun. */
     var f = document.getElementById('q-sb');
     if (f) { f.focus(); }
+    return;
   }
+  massnahmeOeffnen(a.getAttribute('data-k'));
 });
+
+/* Die eine Maszanahme im Gemeinde-Steckbrief aufschlagen (DB121).
+   ⚠️ Gewartet werden MUSS: sbSprung() baut die Tabelle neu auf, die Zeile
+   gibt es im selben Durchlauf noch nicht. Gewartet wird im Bildtakt wie
+   bei zurKarte(); nach rund drei Sekunden wird aufgegeben — dann steht
+   immerhin die richtige Gemeinde da. */
+function massnahmeOeffnen(kennung) {
+  if (!kennung) { return; }
+  var versuch = 0;
+  var takt = window.requestAnimationFrame ||
+    function (fn) { return setTimeout(fn, 16); };
+  (function hin() {
+    /* Beide Tabellen durchsuchen: Strecken und Abstellanlagen. */
+    var z = document.querySelector(
+      '.mtab tr.mrow[data-k="' + kennung.replace(/"/g, '') + '"], ' +
+      '.ptab tr.mrow[data-k="' + kennung.replace(/"/g, '') + '"]');
+    if (!z || !z.offsetParent) {
+      if (versuch++ < 180) { takt(hin); }
+      return;
+    }
+    /* Nur aufklappen, wenn sie noch zu ist — ein zweiter Klick schloesse
+       sie wieder. */
+    if (z.getAttribute('aria-expanded') !== 'true') { z.click(); }
+    z.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    z.focus();
+  })();
+}
 
 function seiteZeigen(s, anker) {
   if (S_LISTE.indexOf(s) < 0) { s = S_LISTE[0]; }
