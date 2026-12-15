@@ -1486,6 +1486,19 @@ details.zahlen table{margin-top:0}
 .werte .w span{display:block;font-size:.6875rem;color:var(--muted);margin-top:2px;
   line-height:1.35}
 .werte .w.mittig{background:#f7fafa}
+/* ⚠️ In einer halben Rasterzelle ist fuer die 104-px-Spalten der
+   Grundregel kein Platz: die Beschriftungen ("neun von zehn kürzer als")
+   brechen dann auf vier Zeilen. "schmal" stellt auf zwei feste Spalten um
+   — sieben Kacheln ergeben vier Reihen, die letzte halb belegt. */
+.werte.schmal{grid-template-columns:repeat(2,1fr)}
+.werte.schmal .w{padding:10px 13px}
+.werte.schmal .w b{font-size:1.0625rem}
+/* ⚠️ Bei UNGERADER Kachelzahl bleibt sonst unten rechts ein Loch, durch
+   das der Rasterhintergrund grau durchscheint — es sieht aus wie ein
+   Fehler. Die letzte Kachel laeuft dann ueber beide Spalten. Das
+   :nth-child(odd) ist nicht Zierde: kaeme eine achte Kachel dazu, waere
+   die Zahl gerade, es gaebe kein Loch, und die Regel haelt sich heraus. */
+.werte.schmal .w:last-child:nth-child(odd){grid-column:1/-1}
 
 .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;padding:12px 16px;
   border-bottom:1px solid var(--border);background:#fafbfd}
@@ -2070,6 +2083,9 @@ table.t th.sb[aria-sort]{color:var(--tinte)}
   background:linear-gradient(to top,rgba(9,14,20,.92) 0%,
     rgba(9,14,20,.74) 38%,rgba(9,14,20,.28) 78%,rgba(9,14,20,0) 100%)}
 .typkarte .tk.foto .tn,.typkarte .tk.foto .tv{color:#fff}
+/* ⚠️ .tkick wird seit dem 15.12.2026 nicht mehr gezeichnet (keine
+   Dachzeile in den Kacheln). Die beiden Regeln bleiben nur stehen, damit
+   beim Wiedereinsetzen nichts neu gesucht werden muss. */
 .typkarte .tk.foto .tkick{color:rgba(255,255,255,.84)}
 .typkarte .tk>span{position:relative;z-index:1;transition:opacity .3s ease}
 .typkarte .tkick{color:var(--muted);font-weight:600;letter-spacing:.05em;
@@ -2834,26 +2850,14 @@ footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875
 </main><main class="seite" id="s-zahlen" hidden>
 <div class="section"><nav class="unterwahl" aria-label="Abschnitte dieser Seite"><a href="#verteilungen"><b>Zu den Streckenmaßnahmen</b></a><a href="#abstellanlagen"><b>Zu den Abstellanlagen</b></a></nav></div>
 <div class="section"><h2 id="verteilungen">Streckenmaßnahmen<span class="note">nur Maßnahmen, die in die Gesamtlänge zählen</span></h2>
-<div><div class="chartbox"><h3>Maßnahmentypen &ndash; Länge und Anzahl<span class="umschalter kopf" id="um-typ-km"></span></h3><p class="hint">Die Fläche jeder Kachel ist ihr Anteil am Ganzen, das Bild darin zeigt diesen Führungstyp. Ein Klick auf eine Kachel nennt alle Zahlen dazu. &bdquo;Weitere Formen&ldquo; klappt dabei in die einzelnen Formen auf.</p><div id="c-typ-km"></div><p class="deutung">Drei Formen tragen zusammen fast drei Viertel der Länge (718,6 von 988,0 km): straßenbegleitende Radwege im Seitenraum, eigenständige Wege abseits der Straße und Fahrradstraßen. Auffällig ist der Unterschied in der Stücklänge &ndash; eigenständige Wege sind im Mittel <b>1,32 km</b> lang, Fahrradstraßen nur <b>0,93 km</b>: Fahrradstraßen entstehen als einzelne Straßenzüge im Bestand, eigenständige Wege als durchgehende Verbindungen. Die trennungsstarken Formen (Protected Bike Lane, 42,4 km) sind bisher die Ausnahme.</p></div></div>
-<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Länge je Fertigstellungsjahr</h3><p class="hint">nach Datum der Nutzungsfreigabe &middot; nur die Maßnahmen, die in die Gesamtlänge zählen</p><div id="c-jahr-km"></div><p class="deutung">Die vier Jahre 2023 bis 2026 liegen mit je 215 bis 241 km dicht beieinander &ndash; ein gleichmäßiges Bild ohne Einbruch oder Sprung. Die kleinen Werte für 2022 (21,9 km) und ab 2027 (53,6 km) sind <b>Randjahre</b>: dort reicht der Erhebungszeitraum nicht mehr hin, beziehungsweise die Maßnahmen sind noch nicht fertig. Aus dem Verlauf lässt sich deshalb kein Trend ablesen.</p></div><div class="chartbox"><h3>Auf wie wenige Gemeinden verteilt sich die Länge?</h3><p class="hint">Gemeinden nach erhobener Länge absteigend sortiert &ndash; je weiter die Kurve über der Geraden liegt, desto stärker konzentriert sich die Länge auf wenige Orte.</p><div id="c-lorenz"></div><p class="deutung">Die Länge liegt stark konzentriert: Die Hälfte der 988 km entfällt auf <b>64 der 464 Gemeinden</b>, aus denen überhaupt Länge vorliegt. Die längsten zehn Prozent dieser Gemeinden tragen 43,1 Prozent. Das ist keine Aussage über die Kommunen selbst &ndash; wer viel gebaut hat, hat auch viel zu melden, und größere Verwaltungen melden vollständiger.</p></div></div>
-</div>
-<div class="section"><h2 id="laenge">Wie lang ist eine Maßnahme?<span class="note">861 Maßnahmen mit gemessener Länge</span></h2>
-<div class="card"><div class="werte">
-<div class="w mittig"><b>757 m</b><span>Median</span></div>
-<div class="w"><b>1.148 m</b><span>Mittelwert</span></div>
-<div class="w"><b>&plusmn;&nbsp;1.258 m</b><span>Streuung (Standardabweichung)</span></div>
-<div class="w"><b>387 &ndash; 1.488 m</b><span>mittlere Hälfte (Q1&ndash;Q3)</span></div>
-<div class="w"><b>2.552 m</b><span>neun von zehn kürzer als</span></div>
-<div class="w"><b>11.844 m</b><span>längste Maßnahme</span></div>
-<div class="w mittig"><b>35,1&nbsp;%</b><span>der Länge liegt in den 86 längsten</span></div>
-</div><div style="padding:15px 17px 6px"><h3 style="margin:0 0 3px;font-size:.8438rem;font-weight:650">Maßnahmen nach Längenklasse</h3><p class="hint" style="margin:0 0 11px;font-size:.7188rem;color:var(--muted)">Kilometer je Klasse, Zahl der Maßnahmen in Klammern. Die Klassen sind nicht gleich breit: kurze Maßnahmen sind feiner gestuft als lange.</p><div id="c-lk"></div><p class="deutung">Der Schwerpunkt liegt zwischen 500 m und 2,5 km: 469 Maßnahmen, zusammen <b>54,9 Prozent der Länge</b>. Die kurzen Stücke prägen das Bild der Zahl, nicht der Länge &ndash; 300 Maßnahmen bleiben unter 500 m (34,8 Prozent aller Maßnahmen), bringen aber nur 8,5 Prozent der Kilometer. Umgekehrt stehen 92 Maßnahmen über 2,5 km für 36,6 Prozent der Länge.</p></div>
-</div>
-<div style="margin-top:15px"><div class="chartbox"><h3>Länge einer Maßnahme</h3><p class="hint">861 Maßnahmen mit gemessener Länge &middot; der Mittelwert liegt rechts vom Median, weil wenige lange Maßnahmen ihn ziehen</p><div id="c-q-st"></div><p class="deutung">Die mittlere Maßnahme ist <b>757 m</b> lang. Die Hälfte aller Maßnahmen liegt zwischen 387 m und 1.488 m. Der Mittelwert liegt mit 1.148 m deutlich darüber &ndash; ein Zeichen für die wenigen sehr langen Stücke bis 11,8 km, die ihn nach oben ziehen. Für Vergleiche ist deshalb der Median die ehrlichere Zahl.</p></div></div>
+<div><div class="chartbox"><h3>Maßnahmentypen &ndash; Länge und Anzahl<span class="umschalter kopf" id="um-typ-km"></span></h3><p class="hint">Die Fläche jeder Kachel ist ihr Anteil am Ganzen, das Bild darin zeigt diesen Führungstyp. Ein Klick auf eine Kachel nennt alle Zahlen dazu. &bdquo;Weitere Formen&ldquo; klappt dabei in die einzelnen Formen auf.</p><div id="c-typ-km"></div><p class="deutung">Drei Formen tragen zusammen fast drei Viertel der Länge (718,6 von 988,0 km): straßenbegleitende Radwege im Seitenraum, eigenständige Wege abseits der Straße und Fahrradstraßen. Auffällig ist der Unterschied in der Stücklänge &ndash; eigenständige Wege sind im Mittel <b>1,32 km</b> lang, Fahrradstraßen nur <b>0,93 km</b>: Fahrradstraßen entstehen als einzelne Straßenzüge im Bestand, eigenständige Wege als durchgehende Verbindungen. Die trennungsstarken Formen (Protected Bike Lane, 42,4 km) sind bisher die Ausnahme.</p><p class="hint" style="margin:10px 0 0;font-size:.6875rem">Bilder: KI-generierte Illustrationen (Google Gemini), keine Aufnahmen der gemeldeten Maßnahmen</p></div></div>
+<div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Länge je Fertigstellungsjahr</h3><p class="hint">nach Datum der Nutzungsfreigabe &middot; nur die Maßnahmen, die in die Gesamtlänge zählen</p><div id="c-jahr-km"></div><p class="deutung">Die vier Jahre 2023 bis 2026 liegen mit je 215 bis 241 km dicht beieinander &ndash; ein gleichmäßiges Bild ohne Einbruch oder Sprung. Die kleinen Werte für 2022 (21,9 km) und ab 2027 (53,6 km) sind <b>Randjahre</b>: dort reicht der Erhebungszeitraum nicht mehr hin, beziehungsweise die Maßnahmen sind noch nicht fertig. Aus dem Verlauf lässt sich deshalb kein Trend ablesen.</p></div><div class="chartbox"><h3>Wie lang ist eine Maßnahme?</h3><p class="hint">861 Maßnahmen mit gemessener Länge &middot; der Mittelwert liegt rechts vom Median, weil wenige lange Maßnahmen ihn ziehen</p><div class="werte schmal"><div class="w mittig"><b>757 m</b><span>Median</span></div><div class="w"><b>1.148 m</b><span>Mittelwert</span></div><div class="w"><b>&plusmn;&nbsp;1.258 m</b><span>Streuung</span></div><div class="w"><b>387 &ndash; 1.488 m</b><span>mittlere Hälfte (Q1&ndash;Q3)</span></div><div class="w"><b>2.552 m</b><span>neun von zehn kürzer als</span></div><div class="w"><b>11.844 m</b><span>längste Maßnahme</span></div><div class="w mittig"><b>35,1&nbsp;%</b><span>der Länge liegt in den 86 längsten</span></div></div><p class="deutung">Die mittlere Maßnahme ist <b>757 m</b> lang. Die Hälfte aller Maßnahmen liegt zwischen 387 m und 1.488 m. Der Mittelwert liegt mit 1.148 m deutlich darüber &ndash; ein Zeichen für die wenigen sehr langen Stücke bis 11,8 km, die ihn nach oben ziehen. Für Vergleiche ist deshalb der Median die ehrlichere Zahl.</p></div></div>
+<div style="margin-top:15px"><div class="chartbox"><h3>Maßnahmen nach Längenklasse</h3><p class="hint">Kilometer je Klasse, Zahl der Maßnahmen in Klammern. Die Klassen sind nicht gleich breit: kurze Maßnahmen sind feiner gestuft als lange.</p><div id="c-lk"></div><p class="deutung">Der Schwerpunkt liegt zwischen 500 m und 2,5 km: 469 Maßnahmen, zusammen <b>54,9 Prozent der Länge</b>. Die kurzen Stücke prägen das Bild der Zahl, nicht der Länge &ndash; 300 Maßnahmen bleiben unter 500 m (34,8 Prozent aller Maßnahmen), bringen aber nur 8,5 Prozent der Kilometer. Umgekehrt stehen 92 Maßnahmen über 2,5 km für 36,6 Prozent der Länge.</p></div></div>
 </div>
 <div class="wechselband" aria-hidden="true"><i></i></div>
 <div class="section wechsel"><h2 id="abstellanlagen">Abstellanlagen<span class="note">1.227 Standorte &middot; 22.736 gemeldete Stellplätze</span></h2>
 <p class="vorspann">Fahrradparkhäuser, Bügel, Sammelanlagen. <b style="color:var(--rust)">Anders als die Streckenmaßnahmen sind sie nicht einzeln geprüft und nicht mit OpenStreetMap abgeglichen</b> &ndash; sie stehen so, wie die Kommunen sie gemeldet haben.</p>
-<div class="chartbox"><h3>Formen der Abstellanlagen<span class="umschalter kopf" id="um-pk-art"></span></h3><p class="hint">Die Fläche jeder Kachel ist ihr Anteil am Ganzen, das Bild darin zeigt diese Form. Ein Klick auf eine Kachel nennt alle Zahlen dazu. &bdquo;Sonstiges&ldquo; klappt dabei in die einzelnen Freitext-Angaben auf.</p><div id="c-pk-art"></div><p class="deutung">Der Anlehnbügel ist der Normalfall: <b>850 der 1.227 Standorte</b> sind Bügel, zusammen 10.667 Stellplätze. Die Plätze kommen aber woanders her &ndash; 36 Doppelstockparker und 32 Fahrradparkhäuser stellen zusammen 6.694 Plätze, fast ein Drittel aller gemeldeten, an weniger als sechs Prozent der Standorte. Wer Standorte zählt, zählt also etwas anderes als wer Plätze zählt.<span class="vorbehalt">⚠️ Umfrageangaben, nicht geprüft. Die Kapazität ist nur von 1.030 Standorten bekannt.</span></p></div>
+<div class="chartbox"><h3>Formen der Abstellanlagen<span class="umschalter kopf" id="um-pk-art"></span></h3><p class="hint">Die Fläche jeder Kachel ist ihr Anteil am Ganzen, das Bild darin zeigt diese Form. Ein Klick auf eine Kachel nennt alle Zahlen dazu. &bdquo;Sonstiges&ldquo; klappt dabei in die einzelnen Freitext-Angaben auf.</p><div id="c-pk-art"></div><p class="deutung">Der Anlehnbügel ist der Normalfall: <b>850 der 1.227 Standorte</b> sind Bügel, zusammen 10.667 Stellplätze. Die Plätze kommen aber woanders her &ndash; 36 Doppelstockparker und 32 Fahrradparkhäuser stellen zusammen 6.694 Plätze, fast ein Drittel aller gemeldeten, an weniger als sechs Prozent der Standorte. Wer Standorte zählt, zählt also etwas anderes als wer Plätze zählt.<span class="vorbehalt">⚠️ Umfrageangaben, nicht geprüft. Die Kapazität ist nur von 1.030 Standorten bekannt.</span></p><p class="hint" style="margin:10px 0 0;font-size:.6875rem">Bilder: KI-generierte Illustrationen (Google Gemini), keine Aufnahmen der gemeldeten Maßnahmen</p></div>
 <div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Stellplätze je Standort</h3><p class="hint">1.030 der 1.227 Standorte haben eine Kapazitätsangabe &middot; ungeprüfte Umfrageangaben</p><div id="c-q-pk"></div><p class="deutung">Die Hälfte der Standorte hat 8 Plätze oder weniger, die mittlere Hälfte liegt zwischen 5 und 18. Der Mittelwert von 22,1 sagt deshalb wenig: ihn ziehen die wenigen großen Anlagen nach oben, bis zum Fahrradparkhaus mit <b>718 Plätzen</b>. Das Bild der Erhebung ist der <b>kleine Standort</b> &ndash; ein paar Bügel am Spielplatz, an der Schule, am Ortseingang.</p></div><div class="chartbox"><h3>&Oslash; Stellplätze je Standort nach Form</h3><p class="hint">Gerechnet nur auf den Standorten, die eine Kapazität angegeben haben &ndash; ihre Zahl steht in Klammern hinter dem Wert.</p><div id="c-pk-mw"></div><p class="deutung">Zwischen den Formen liegen zwei Größenordnungen: ein Fahrradparkhaus bringt im Mittel <b>116 Plätze</b>, ein Doppelstockparker 98, ein Anlehnbügel-Standort 15. Die Form sagt damit mehr über die Kapazität aus als der Ort &ndash; und sie entscheidet, ob eine Meldung in der Stellplatzsumme überhaupt ins Gewicht fällt.</p></div></div>
 </div>
 </main><main class="seite" id="s-karten" hidden>
@@ -4628,15 +4632,16 @@ function typkarte(ziel, eintraege, feld, neu) {
                       Math.min(25, Math.sqrt(wpx * hpx) / 8.6), 8.5));
     var platz = hpx - 2 * ph2 - 2, inhalt = balken, texthoehe = 0;
 
-    /* Die Oberzeile traegt das Gemeinsame der vier straszenbegleitenden
-       Formen und faellt als erstes weg; der unterscheidende Teil bleibt. */
-    var kfs = Math.max(9, fs * 0.52);
-    if (kurz[0] && fs >= 15 && platz >= fs * 4.6 &&
-        MESS(kurz[0], ST_KICK, kfs) <= innen) {
-      inhalt += '<span class="tkick" style="font-size:' + kfs.toFixed(1) +
-        'px">' + esc2(kurz[0]) + '</span>';
-      texthoehe += kfs * 1.2 + 2;
-    }
+    /* ⚠️ KEINE Oberzeile mehr (Andreas, 15.12.2026: "bei der treemap
+       keine dachzeile verwenden, alles einheitlich machen"). Sie stand
+       hier unter drei Bedingungen — Schriftgrad, Platz, Breite — und
+       erschien deshalb NUR auf den groszen Kacheln: "Seitenraum" und
+       "Eigenständiger Radweg" trugen "STRASSENBEGLEITEND" bzw. "EIGENE
+       TRASSE", die kleineren Kacheln desselben Typs (Radfahrstreifen,
+       Schutzstreifen, Protected Bike Lane) nicht. Dieselbe Sorte Kachel
+       sah damit je nach Grosze anders aus.
+       kurz[1] — die Kurzform des Namens — wird weiter gebraucht; nur
+       kurz[0] wird nicht mehr gezeichnet. */
     var weit = platz >= fs * 5.2;
     inhalt += '<span class="tn' + (weit ? ' weit' : '') +
       '" style="font-size:' + fs.toFixed(1) + 'px">' + esc2(kurz[1]) + '</span>';
@@ -7854,7 +7859,7 @@ umschalterBauen('pk-bl', UM_PK, function (o) {
    Typ und nach Zahl der zweitkleinste. */
 var UM_TYP_SORT = [
   {name: 'nach km', feld: 'km'},
-  {name: 'nach Maßnahmen', feld: 'n',
+  {name: 'nach Anzahl', feld: 'n',
    hinweis: 'Die Fläche zeigt den Anteil an der <b>Zahl der Maßnahmen</b> '
      + '&middot; dieselben Typen, andere Größen'}
 ];
@@ -7946,12 +7951,10 @@ if (K.verteilung && K.verteilung.laengenklassen) {
   saeulen('c-lk', K.verteilung.laengenklassen, 'km', 'km', 1);
 }
 
-/* Lage und Streuung (Literaturabgleich Teil II, A1). */
-if (K.verteilung && K.verteilung.massnahmenlaenge_m) {
-  quartil('c-q-st', K.verteilung.massnahmenlaenge_m, 'm', 0,
-    'Strich: Spannweite · Kasten: mittlere Hälfte · Linie: Median · ' +
-    'Punkt: Mittelwert');
-}
+/* ⚠️ Der Quartilskasten "Länge einer Maßnahme" (c-q-st) ist am
+   15.12.2026 entfallen: er zeigte Median, Quartile und Mittelwert als Bild,
+   also genau die Zahlen, die eine Zeile darueber als Kacheln stehen.
+   quartil() bleibt — die Abstellanlagen nutzen es weiter (c-q-pk). */
 if (K.abstellanlagen && K.abstellanlagen.verteilung_je_standort) {
   quartil('c-q-pk', K.abstellanlagen.verteilung_je_standort, 'Plätze', 0,
     'Strich: Spannweite · Kasten: mittlere Hälfte · Linie: Median · ' +
@@ -8006,24 +8009,12 @@ if (K.normierung && K.normierung.land) {
 (function () {
   if (!ST || !ST.features) { return; }
 
-  /* --- Konzentration ueber die Gemeinden (Vorschlag 2) ------------------ */
-  var je = {}, i;
-  ST.features.forEach(function (f) {
-    var p = f.properties;
-    if (!p.in_laengensumme || !p.ags) { return; }
-    je[p.ags] = (je[p.ags] || 0) + (p.laenge_in_summe_m || 0);
-  });
-  var w = Object.keys(je).map(function (a) { return je[a]; })
-    .filter(function (v) { return v > 0; });
-  var summe = w.reduce(function (s, v) { return s + v; }, 0) / 1000;
-  var soll = (K.laenge_km && K.laenge_km.belastbar)
-    ? K.laenge_km.belastbar.wert : null;
-  if (soll !== null && Math.abs(summe - soll) <= 0.05) {
-    lorenz('c-lorenz', w, 'Gemeinden', 'der erhobenen Länge');
-  } else if (window.console) {
-    console.warn('Konzentration nicht gezeichnet: Summe ' + summe +
-                 ' km weicht von ' + soll + ' km ab');
-  }
+  /* ⚠️ Hier wurde bis zum 15.12.2026 die Lorenzkurve gezeichnet
+     ("Auf wie wenige Gemeinden verteilt sich die Länge?"). Andreas hat
+     sie herausgenommen; an ihrer Stelle stehen jetzt die Kennzahlen zur
+     Maszanahmenlaenge. Die Zeichenfunktion lorenz() bleibt im Skript —
+     sie ist einsatzbereit, falls die Kurve zurueckkommt. */
+  var i;
 
   /* ⚠️ Die Rechnung zur Abweichung zwischen Lieferlinie und
      OpenStreetMap ist am 09.12.2026 mit der Abbildung entfallen
@@ -8045,13 +8036,27 @@ if (K.normierung && K.normierung.land) {
 
 /* ⚠️ Am Dokument, nicht am Knopf: Die Steckbriefe entstehen erst beim
    Aufklappen, ein Listener am Knopf gaebe es zu diesem Zeitpunkt noch
-   nicht. Punktmaszanahmen tragen eine Kennung, die mit "P-" beginnt —
-   daran haengt, welche der beiden Karten gemeint ist. */
+   nicht.
+
+   ⚠️ Welche der beiden Karten gemeint ist, wird an der TABELLE
+   abgelesen, nicht an der Kennung. Hier stand "/^P-/.test(kn)" — in der
+   Annahme, Punktmaszanahmen begaennen mit "P-". Das tun sie nicht: sie
+   heiszen "M-29-1 P1", beginnen also ebenfalls mit "M-". Der Test traf
+   nie zu, jede Abstellanlage landete im Suchfeld der STRECKENkarte und
+   fand dort nichts — der Knopf fuehrte bei allen 1.227 Abstellanlagen
+   ins Leere (Andreas, 15.12.2026: "die verlinkung vom
+   maszanahmensteckbrief zur karte funktioniert noch nicht").
+   Die Tabelle weisz es sicher: .ptab sind die Punkte, .mtab die
+   Strecken. Das Muster bleibt nur als Rueckfall — diesmal richtig
+   herum: das P steht am ENDE. */
 document.addEventListener('click', function (ev) {
   var k = ev.target && ev.target.closest && ev.target.closest('.kartenlink');
   if (!k) { return; }
   var kn = k.getAttribute('data-kennung');
-  zurMassnahme(kn, /^P-/.test(kn || ''));
+  var tab = k.closest('.ptab, .mtab');
+  var istPunkt = tab ? tab.classList.contains('ptab')
+                     : / P\d+$/.test(kn || '');
+  zurMassnahme(kn, istPunkt);
 });
 
 karte('map-st', ST, 'chips-st', 'q-st', 'tr-st', false);
@@ -8311,7 +8316,11 @@ var S_ANKER = {};        /* alte Abschnitts-id -> Seite */
    im Methodik-Log und in Mails. Sie fuehren auf die Seite, die das Thema
    jetzt traegt, statt ins Leere. "sul" war bis zum 14.12.2026 "Angaben
    zur Foerderung" auf der Datengrundlage-Seite. */
-var S_AUSGELAUFEN = {sul: 'foerderung'};
+/* ⚠️ "laenge" kam am 15.12.2026 dazu: der Abschnitt "Wie lang ist eine
+   Maßnahme?" ist aufgeloest, seine Kennzahlen stehen jetzt als Kasten im
+   Raster der Seite "zahlen". Ein <h3> liefert keinen Anker — ohne diesen
+   Eintrag liefe jeder Link auf #laenge ins Leere. */
+var S_AUSGELAUFEN = {sul: 'foerderung', laenge: 'zahlen'};
 S_LISTE.forEach(function (s) {
   var el = document.getElementById('s-' + s);
   [].forEach.call(el.querySelectorAll('h2[id]'), function (hh) {
