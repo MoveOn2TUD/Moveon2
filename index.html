@@ -1584,43 +1584,68 @@ details.zahlen table{margin-top:0}
   font-variant-numeric:tabular-nums}
 .zl-wert span{display:block;font-size:.6875rem;color:var(--muted)}
 .zl-wert span.vor{color:#b45309}
-.zl-spur{flex:1;min-width:0;position:relative;padding-bottom:15px}
-.zl-regler{-webkit-appearance:none;appearance:none;display:block;width:100%;
-  height:22px;margin:0;background:transparent;cursor:pointer}
-.zl-regler::-webkit-slider-runnable-track{height:6px;border-radius:3px;
-  background:var(--zl-spur,#d5dde2)}
-.zl-regler::-moz-range-track{height:6px;border-radius:3px;
-  background:var(--zl-spur,#d5dde2)}
-.zl-regler::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
-  width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#fff;
-  border:2px solid var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.25)}
-.zl-regler::-moz-range-thumb{width:12px;height:12px;border-radius:50%;
-  background:#fff;border:2px solid var(--accent);
-  box-shadow:0 1px 3px rgba(15,23,42,.25)}
-.zl-regler:focus-visible{outline:2px solid var(--accent);outline-offset:3px;
+/* Nadeln statt Regler seit DB144 (Andreas, 16.12.2026: "vllt statt
+   punkten die man verschiebt nadeln und die x achse sind die
+   monate/jahre? die x achse soll vereinfacht beschriftet sein, alle 3
+   monate z.b. je nach sichtbarkeit und wenn man dann die nadeln
+   verschiebt soll der genaue monat aufploppen"). Eigenes Bauteil statt
+   zweier <input type=range> uebereinander (DB141). Die Nadeln stehen
+   auf den Monatsgrenzen: die linke vor dem ersten, die rechte hinter dem
+   letzten gewaehlten Monat. So ist die Spanne nie schmaler als ein
+   Monat. Lage immer als calc(7px + (100% - 14px) * Anteil), damit die
+   Nadeln an den Enden ganz zu sehen sind.
+   z-index 1100: ueber den Kartensteuerungen von Leaflet (1000), damit die
+   Blase ueber der Legende steht, aber unter der Reiterleiste (1500). */
+.zeitleiste{position:relative;z-index:1100}
+.zl-spur{flex:1;min-width:0;position:relative;height:50px;cursor:pointer;
+  touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.zl-bahn{position:absolute;left:7px;right:7px;top:16px;height:8px;
+  border-radius:4px;background:#d5dde2}
+.zl-nadel{position:absolute;top:1px;width:22px;height:31px;margin-left:-11px;
+  cursor:ew-resize;touch-action:none;outline:none;z-index:2}
+.zl-nadel:before{content:"";position:absolute;left:10px;top:10px;width:2px;
+  height:21px;border-radius:1px;background:var(--tinte)}
+.zl-nadel:after{content:"";position:absolute;left:4px;top:0;width:14px;
+  height:13px;background:var(--tinte);
+  clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.zl-nadel:hover:after,.zl-nadel.zieht:after{background:var(--accent-tief)}
+.zl-nadel:hover:before,.zl-nadel.zieht:before{background:var(--accent-tief)}
+.zl-nadel:focus-visible{outline:2px solid var(--accent);outline-offset:1px;
   border-radius:4px}
-/* Zweiter Griff seit DB141 (Andreas, 16.12.2026: Zeitspanne "ueber
-   einen schieber wo man linke und rechte grenze setzen kann"). Zwei
-   Regler liegen uebereinander: der untere (.bis) traegt die Spur, der
-   obere (.von) ist durchsichtig. Klicks nehmen nur die Griffe an,
-   sonst verdeckte der obere Regler den unteren ganz. .oben holt den
-   rechten Griff nach vorn, wenn beide aufeinander liegen. */
-.zl-spur .zl-regler{pointer-events:none}
-.zl-spur .zl-regler::-webkit-slider-thumb{pointer-events:auto;cursor:grab}
-.zl-spur .zl-regler::-moz-range-thumb{pointer-events:auto;cursor:grab}
-.zl-regler.bis{position:relative;z-index:1}
-.zl-regler.von{position:absolute;left:0;top:0;z-index:2}
-.zl-regler.von::-webkit-slider-runnable-track{background:transparent}
-.zl-regler.von::-moz-range-track{background:transparent}
-.zl-regler.bis.oben{z-index:3}
-/* Jahresmarken unter der Spur. Die Mitte des Reglerknopfs laeuft von 8 px
-   bis Breite - 8 px (Knopf 16 px), daher die calc()-Formel in left. */
-.zl-jahre{position:absolute;left:0;right:0;bottom:0;height:13px;
-  font-size:.625rem;color:var(--muted);pointer-events:none}
-.zl-jahre span{position:absolute;transform:translateX(-50%);
-  font-variant-numeric:tabular-nums}
-.zl-jahre span:before{content:"";position:absolute;left:50%;top:-5px;
-  width:1px;height:4px;background:#b8c2c9}
+/* Abspielkopf (DB144): laeuft nur zwischen den Nadeln. Weisse Linie mit
+   dunklem Rand, damit sie auf Grau wie auf Petrol zu sehen ist. */
+.zl-kopf{position:absolute;top:11px;width:22px;height:18px;margin-left:-11px;
+  pointer-events:none;z-index:1}
+.zl-kopf[hidden]{display:none}
+.zl-kopf:before{content:"";position:absolute;left:10px;top:0;width:2px;
+  height:18px;background:#fff;box-shadow:0 0 0 1px rgba(15,23,42,.8)}
+/* Monatsblase: beim Schieben, beim Zeigen mit der Maus und bei
+   Tastaturfokus. Die Lage rechnet das Skript, damit sie an den Enden
+   nicht aus dem Kasten ragt (--pf ist dann die Lage der Spitze). */
+.zl-blase{position:absolute;left:11px;bottom:calc(100% + 5px);
+  transform:translateX(-50%);background:var(--tinte);color:#fff;
+  font-size:.6875rem;font-weight:600;line-height:1;padding:5px 7px;
+  border-radius:5px;white-space:nowrap;pointer-events:none;opacity:0;
+  transition:opacity .12s;font-variant-numeric:tabular-nums}
+.zl-blase:after{content:"";position:absolute;left:var(--pf,50%);top:100%;
+  margin-left:-4px;border:4px solid transparent;border-top-color:var(--tinte)}
+.zl-nadel:hover .zl-blase,.zl-nadel.zieht .zl-blase,
+.zl-nadel:focus-visible .zl-blase,.zl-kopf .zl-blase{opacity:1}
+.zl-kopf .zl-blase{background:var(--accent-tief)}
+.zl-kopf .zl-blase:after{border-top-color:var(--accent-tief)}
+/* Monatsachse: Strich je Monat (bei Platz), laengerer je Quartal, der
+   laengste am Jahresbeginn. Beschriftet alle 3, 6 oder 12 Monate, je nach
+   Breite; was sich ueberlappen wuerde, laesst das Skript weg, die
+   Jahreszahlen zuerst stehen. */
+.zl-achse{position:absolute;left:7px;right:7px;top:27px;height:23px;
+  pointer-events:none}
+.zl-achse i{position:absolute;top:0;width:1px;height:3px;margin-left:-.5px;
+  background:#c7d0d6}
+.zl-achse i.q{height:5px;background:#a9b4bd}
+.zl-achse i.j{height:8px;background:#7f8b95}
+.zl-achse span{position:absolute;top:10px;font-size:.625rem;line-height:12px;
+  color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.zl-achse span.j{font-weight:700;color:var(--text)}
 @media (max-width:640px){
   .zeitleiste{flex-wrap:wrap;gap:8px 12px}
   .zl-spur{flex-basis:100%;order:3}
@@ -3028,7 +3053,7 @@ footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875
 <div class="grid2" style="margin-top:15px"><div class="chartbox"><h3>Stellplätze je Standort</h3><p class="hint">1.030 der 1.227 Standorte haben eine Kapazitätsangabe &middot; ungeprüfte Umfrageangaben</p><div id="c-q-pk"></div><p class="deutung">Die Hälfte der Standorte hat 8 Plätze oder weniger, die mittlere Hälfte liegt zwischen 5 und 18. Der Mittelwert von 22,1 sagt deshalb wenig: ihn ziehen die wenigen großen Anlagen nach oben, bis zum Fahrradparkhaus mit <b>718 Plätzen</b>. Das Bild der Erhebung ist der <b>kleine Standort</b> &ndash; ein paar Bügel am Spielplatz, an der Schule, am Ortseingang.</p></div><div class="chartbox"><h3>&Oslash; Stellplätze je Standort nach Form</h3><p class="hint">Gerechnet nur auf den Standorten, die eine Kapazität angegeben haben &ndash; ihre Zahl steht in Klammern hinter dem Wert.</p><div id="c-pk-mw"></div><p class="deutung">Zwischen den Formen liegen zwei Größenordnungen: ein Fahrradparkhaus bringt im Mittel <b>116 Plätze</b>, ein Doppelstockparker 98, ein Anlehnbügel-Standort 15. Die Form sagt damit mehr über die Kapazität aus als der Ort &ndash; und sie entscheidet, ob eine Meldung in der Stellplatzsumme überhaupt ins Gewicht fällt.</p></div></div>
 </div>
 </main><main class="seite" id="s-karten" hidden>
-<div class="section"><p class="vorspann karten-hilfe">Beide Karten zeigen <b>nur Gemeldetes</b>: jede Linie eine Maßnahme, jeder Punkt ein Abstellanlagen-Standort. Über das Suchfeld lässt sich ein Ort ansteuern, über <b>Gebiete</b> die Ebene wechseln (Land, Kreis, Gemeinde), über <b>Einfärben nach</b> die Farbgebung, und der <b>Zeitstrahl</b> unter jeder Karte spielt ab, wann was fertig wurde. Mit seinen zwei Griffen lässt sich auch ein Zeitraum eingrenzen. Ein Klick auf eine Linie oder einen Punkt öffnet die Angaben dazu — und von dort geht es weiter zu <b>Meine Gemeinde</b>, wo alles steht, was aus demselben Ort gemeldet wurde.</p></div>
+<div class="section"><p class="vorspann karten-hilfe">Beide Karten zeigen <b>nur Gemeldetes</b>: jede Linie eine Maßnahme, jeder Punkt ein Abstellanlagen-Standort. Über das Suchfeld lässt sich ein Ort ansteuern, über <b>Gebiete</b> die Ebene wechseln (Land, Kreis, Gemeinde), über <b>Einfärben nach</b> die Farbgebung, und der <b>Zeitstrahl</b> unter jeder Karte spielt ab, wann was fertig wurde. Mit seinen zwei Nadeln lässt sich auch ein Zeitraum eingrenzen. Ein Klick auf eine Linie oder einen Punkt öffnet die Angaben dazu — und von dort geht es weiter zu <b>Meine Gemeinde</b>, wo alles steht, was aus demselben Ort gemeldet wurde.</p></div>
 <div class="section"><nav class="unterwahl" aria-label="Abschnitte dieser Seite"><a href="#karte-strecken"><b>Zu den Streckenmaßnahmen</b></a><a href="#karte-punkte"><b>Zu den Abstellanlagen</b></a></nav></div>
 <div class="section karte"><h2 id="karte-strecken">Streckenmaßnahmen<span class="umschalter" id="farbe-st">Einfärben nach:</span></h2><div class="card">
 <div class="toolbar"><span class="suchfeld-huelle"><input type="search" id="q-st" style="width:100%" placeholder="Suchen: Ort, Straße, Projekt …"><span class="ortsliste" id="orte-st" hidden></span></span><span id="chips-st"></span><span class="umschalter" id="gebiet-st">Gebiete:</span><span class="umschalter" id="flaeche-st">Flächenwert:</span></div><div class="treffer" id="tr-st"></div><div id="map-st" class="map"></div><div class="zeitleiste" id="zl-st"></div></div></div>
@@ -3100,7 +3125,7 @@ footer code{background:#e7ebf1;padding:1px 5px;border-radius:4px;font-size:.6875
 </aside></div></div></div>
 <div class="section"><h2 id="zitieren">Zitieren und Datenstand</h2><div class="card"><div class="kontakt">
 <p class="zeilen" style="margin-top:0">So zitieren Sie diese Seite:</p>
-<blockquote class="zitat" id="zitat">Professur Verkehrsökologie, Technische Universität Dresden (2026): MoveOn² – Radverkehrsmaßnahmen der Kommunen. Dashboard zur Befragung, Stand 15.12.2026. https://moveon2tud.github.io/Moveon2/</blockquote>
+<blockquote class="zitat" id="zitat">Chrysomallis, Andreas; Reh, Julius (2026): MoveOn² – Radverkehrsmaßnahmen der Kommunen. Dashboard zur Befragung, Stand 15.12.2026. https://moveon2tud.github.io/Moveon2/</blockquote>
 <p class="zeilen"><button type="button" class="tzb" id="zitat-kopie">Zitat kopieren</button><span class="kopie-echo" id="zitat-echo" role="status" aria-live="polite"></span></p>
 <dl class="mliste" style="margin-top:18px"><div class="mz"><dt>Stand der Auswertung</dt><dd>15.12.2026</dd></div><div class="mz"><dt>OpenStreetMap-Stichtag</dt><dd>14.09.2026</dd></div><div class="mz"><dt>Gesamtlänge</dt><dd>988,04 km aus 575 Gemeinden</dd></div><div class="mz"><dt>Abstellanlagen</dt><dd>1.227 Standorte, 22.736 Stellplätze</dd></div></dl>
 </div></div></div>
@@ -7510,20 +7535,36 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
   neu();
   return map;
 
-  /* ---- Zeitstrahl (DB131) ----------------------------------------------
+  /* ---- Zeitstrahl (DB131, Nadeln seit DB144) ---------------------------
      Monatsschritte vom ersten bis zum letzten Fertigstellungsmonat der
-     Karte; die letzte Stellung heiszt "alle" und schaltet den Filter ab -
-     so steht die Karte beim Laden unveraendert da. Monate nach dem
-     Auswertungsstand (K.stand.datum) sind voraussichtliche Fertigstellungen
-     (Andreas: mitlaufen, aber markiert): die Spur ist dort schraffiert, und
-     die Anzeige sagt "voraussichtlich".
+     Karte. Zwei Nadeln stehen auf Monatsgrenzen: a (0 .. N-1) vor dem
+     ersten, b (1 .. N) hinter dem letzten gewaehlten Monat. Stehen beide
+     ganz auszen, wirkt der Filter gar nicht ("alle", auch Maszanahmen ohne
+     Datum, Andreas 16.12.2026) - so steht die Karte beim Laden
+     unveraendert da.
+     Monate nach dem Auswertungsstand (K.stand.datum) sind voraussichtliche
+     Fertigstellungen (Andreas: mitlaufen, aber markiert): die Bahn ist
+     dort heller bzw. schraffiert, die Anzeige sagt "voraussichtlich".
+     Abspielen (DB144, Andreas: "wenn man einen abschnitt gewaehlt hat und
+     auf play drueckt soll die entwicklung in dem ausgewaehlten
+     zeitabschnitt abgespielt werden und nicht ueber die grenze hinaus
+     gehen"): Die Nadeln bleiben stehen, ein Abspielkopf p laeuft von a+1
+     bis b, gezeigt wird a .. p (angesammelt). Am Ende steht wieder die
+     gewaehlte Spanne da. Bis DB143 lief stattdessen die rechte Grenze
+     selbst bis ans Ende der Achse.
      Abgespielt wird mit setTimeout NACH jedem Neuzeichnen, nicht mit
      setInterval - dauert ein Schritt einmal laenger, stauen sich keine
      Schritte auf. */
+  /* ⚠️ Als Funktion, nicht als "var MONATE = [...]": Dieser Teil steht
+     hinter "return map;". Dort werden nur Funktionsdeklarationen
+     vorgezogen, eine Zuweisung liefe nie (beim Bauen von DB144 genau so
+     passiert: MONATE war undefined). */
+  function monatKurz(mo) {
+    return ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.',
+            'Sept.', 'Okt.', 'Nov.', 'Dez.'][mo - 1];
+  }
   function monatText(ym) {
-    var M = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.',
-             'Sept.', 'Okt.', 'Nov.', 'Dez.'];
-    return M[parseInt(ym.slice(5, 7), 10) - 1] + ' ' + ym.slice(0, 4);
+    return monatKurz(parseInt(ym.slice(5, 7), 10)) + ' ' + ym.slice(0, 4);
   }
   function zeitstrahl() {
     var box = document.getElementById('zl-' + divId.slice(4));
@@ -7542,42 +7583,40 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
       if (ym >= ms[ms.length - 1] || monate.length > 600) { break; }
       if (++m > 12) { m = 1; j++; }
     }
-    var N = monate.length;               // Stellung N = "alle"
+    var N = monate.length;
     var heute = String((K && K.stand && K.stand.datum) || '').slice(0, 7);
+    /* Grenze "heute": hinter dem letzten Monat bis zum Auswertungsstand. */
     var nVorbei = heute ? monate.filter(function (x) { return x <= heute; }).length : N;
     var was = punkte ? 'Standorte' : 'Maßnahmen';
     var TAKT = 140;                      // ms je Monat: 75 Monate ~ 10 s
+    var PAD = 7;                         // wie left/right von .zl-bahn
 
-    var jahre = '';
-    monate.forEach(function (x, i) {
-      if (x.slice(5, 7) === '01') {
-        jahre += '<span style="left:calc(8px + (100% - 16px) * ' +
-          (i / N).toFixed(4) + ')">' + x.slice(0, 4) + '</span>';
-      }
-    });
-    /* Zwei Regler auf einer Spur (DB141): .bis ist der bisherige Regler
-       (rechte Grenze, Stellung N = "alle"), .von die linke Grenze
-       (0 = ab Beginn, hoechstens N - 1). */
     box.innerHTML =
       '<button type="button" class="zl-knopf" aria-label="Zeitstrahl abspielen"></button>' +
       '<div class="zl-wert" aria-live="polite"></div>' +
       '<div class="zl-spur">' +
-      '<input type="range" class="zl-regler bis" min="0" max="' + N +
-      '" step="1" value="' + N + '" aria-label="Fertigstellung bis">' +
-      '<input type="range" class="zl-regler von" min="0" max="' + N +
-      '" step="1" value="0" aria-label="Fertigstellung ab">' +
-      '<div class="zl-jahre">' + jahre + '</div></div>';
+      '<div class="zl-bahn"></div>' +
+      '<div class="zl-achse" aria-hidden="true"></div>' +
+      '<div class="zl-kopf" hidden><span class="zl-blase"></span></div>' +
+      '<div class="zl-nadel von" role="slider" tabindex="0" ' +
+      'aria-label="Fertigstellung ab"><span class="zl-blase"></span></div>' +
+      '<div class="zl-nadel bis" role="slider" tabindex="0" ' +
+      'aria-label="Fertigstellung bis"><span class="zl-blase"></span></div>' +
+      '</div>';
     var knopf = box.querySelector('.zl-knopf'),
         wert = box.querySelector('.zl-wert'),
-        regler = box.querySelector('.zl-regler.bis'),
-        reglerL = box.querySelector('.zl-regler.von');
+        spurEl = box.querySelector('.zl-spur'),
+        bahnEl = box.querySelector('.zl-bahn'),
+        achseEl = box.querySelector('.zl-achse'),
+        kopf = box.querySelector('.zl-kopf'),
+        nL = box.querySelector('.zl-nadel.von'),
+        nR = box.querySelector('.zl-nadel.bis');
     if (ohne) {
-      /* Am Spur-Element, nicht am Regler: die Regler nehmen seit DB141
-         nur an den Griffen Zeigerereignisse an. */
-      /* Einzahl seit DB142: auf der Streckenkarte hat genau eine
-         Maszanahme kein Datum, "die 1 Maszanahmen" war falsch. */
-      box.querySelector('.zl-spur').title = 'Stehen beide Griffe ganz ' +
-        'außen („alle“), ' + (ohne === 1
+      /* Seit DB144 an der Anzeige links, nicht mehr an der Spur: dort
+         stuende der Hinweis sonst neben der Monatsblase. Einzahl seit
+         DB142 ("die 1 Maszanahmen" war falsch). */
+      wert.title = 'Stehen beide Nadeln ganz außen („alle“), ' +
+        (ohne === 1
           ? (punkte ? 'erscheint auch der eine Standort'
                     : 'erscheint auch die eine Maßnahme')
           : 'erscheinen auch die ' + nf(ohne) + ' ' + was) +
@@ -7585,42 +7624,77 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
     }
     var SPIEL = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg>',
         PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.5h3.2v11H2.5zM8.3 1.5h3.2v11H8.3z"/></svg>';
-    var idx = N, von = 0, spielt = false, uhr = null;
+    var a = 0, b = N, p = null, spielt = false, uhr = null;
 
-    function spur() {
-      /* Gewaehlte Spanne in Akzentfarbe (heller jenseits von "heute"),
-         auszerhalb grau, die Zukunft schraffiert. */
-      var l = von / N * 100, p = idx / N * 100,
-          h = Math.max(0, (nVorbei - 0.5) / N * 100);
-      if (nVorbei >= N) { h = 100; }
-      var a = '#008080', al = '#7cbcbc', g = '#d5dde2', t = 'transparent';
-      var mitte = p <= h ? a + ' ' + l + '%,' + a + ' ' + p + '%'
-        : (l >= h ? al + ' ' + l + '%,' + al + ' ' + p + '%'
-          : a + ' ' + l + '%,' + a + ' ' + h + '%,' + al + ' ' + h + '%,' +
-            al + ' ' + p + '%');
-      regler.style.setProperty('--zl-spur',
-        'linear-gradient(to right,' + t + ' 0,' + t + ' ' + l + '%,' + mitte +
-        ',' + t + ' ' + p + '%),' +
-        'linear-gradient(to right,' + g + ' 0,' + g + ' ' + h + '%,' + t + ' ' + h + '%),' +
-        'repeating-linear-gradient(-45deg,#d5dde2 0 2px,#f1f4f6 2px 5px)');
+    function links(pos) {
+      return 'calc(' + PAD + 'px + (100% - ' + 2 * PAD + 'px) * ' +
+        (pos / N).toFixed(5) + ')';
+    }
+    /* Gezeigt werden die Monate v .. e-1; "alle", wenn nichts begrenzt. */
+    function grenzen() {
+      var e = p === null ? b : p;
+      return {v: a, e: e, alle: a === 0 && e === N};
     }
     function zeitText() {
-      var b = idx >= N ? null : monate[idx], v = von > 0 ? monate[von] : null;
-      if (!b && !v) { return ''; }
-      if (!v) { return 'bis ' + monatText(b); }
-      if (!b) { return 'ab ' + monatText(v); }
-      if (v === b) { return monatText(v); }
-      return monatText(v) + ' – ' + monatText(b);
+      var g = grenzen();
+      if (g.alle) { return ''; }
+      var vm = g.v > 0 ? monate[g.v] : null,
+          bm = g.e < N ? monate[g.e - 1] : null;
+      if (!vm) { return 'bis ' + monatText(bm); }
+      if (!bm) { return 'ab ' + monatText(vm); }
+      if (g.e - g.v === 1) { return monatText(vm); }
+      return monatText(vm) + ' – ' + monatText(bm);
+    }
+    function bahn() {
+      /* Gezeigte Spanne in Petrol, beim Abspielen der noch kommende Teil
+         blass; jenseits von "heute" jeweils heller. Auszerhalb grau, die
+         Zukunft schraffiert. */
+      var h = nVorbei >= N ? 100 : nVorbei / N * 100,
+          A = a / N * 100, B = b / N * 100,
+          Pk = p === null ? B : p / N * 100, st = [];
+      function teil(c1, c2, v, z) {
+        if (z <= v) { return; }
+        if (z <= h) { st.push([c1, v, z]); }
+        else if (v >= h) { st.push([c2, v, z]); }
+        else { st.push([c1, v, h]); st.push([c2, h, z]); }
+      }
+      teil('#008080', '#7cbcbc', A, Pk);
+      teil('#bcdcdc', '#dcecec', Pk, B);
+      var g = 'transparent 0%,transparent ' + A + '%';
+      st.forEach(function (x) {
+        g += ',' + x[0] + ' ' + x[1] + '%,' + x[0] + ' ' + x[2] + '%';
+      });
+      g += ',transparent ' + B + '%,transparent 100%';
+      bahnEl.style.background =
+        'linear-gradient(to right,' + g + '),' +
+        'linear-gradient(to right,#d5dde2 0,#d5dde2 ' + h + '%,transparent ' + h + '%),' +
+        'repeating-linear-gradient(-45deg,#d5dde2 0 2px,#f1f4f6 2px 5px)';
+    }
+    /* Blase so legen, dass sie nicht aus der Spur ragt; die Spitze zeigt
+       weiter auf die Nadel. */
+    function blase(el, text, pos) {
+      var bl = el.querySelector('.zl-blase');
+      bl.textContent = text;
+      var W = spurEl.clientWidth, w = bl.offsetWidth;
+      if (!W || !w) {
+        bl.style.transform = 'translateX(-50%)';
+        bl.style.removeProperty('--pf');
+        return;
+      }
+      var x = PAD + (W - 2 * PAD) * pos / N,
+          l = Math.max(-PAD, Math.min(W + PAD - w, x - w / 2));
+      bl.style.transform = 'translateX(' + Math.round(l - x) + 'px)';
+      bl.style.setProperty('--pf', Math.round(x - l) + 'px');
     }
     function anzeigen() {
-      var t = zeitText();
+      var t = zeitText(), g = grenzen();
       if (!t) {
         wert.innerHTML = '<b>alle ' + was + '</b><span>Fertigstellung</span>';
       } else {
         /* "voraussichtlich", wenn die ganze Spanne nach dem
            Auswertungsstand liegt, "teils voraussichtlich", wenn sie ihn
            ueberspannt. */
-        var bisM = monate[Math.min(idx, N - 1)], vonM = monate[von];
+        var bisM = monate[g.e - 1], vonM = monate[g.v];
         var st = (!heute || bisM <= heute) ? 'fertiggestellt'
           : (vonM > heute ? 'voraussichtlich' : 'teils voraussichtlich');
         wert.innerHTML = '<b>' + t + '</b><span' +
@@ -7629,65 +7703,187 @@ function karte(divId, daten, chipsId, sucheId, trefferId, punkte) {
       knopf.innerHTML = spielt ? PAUSE : SPIEL;
       knopf.setAttribute('aria-label', spielt ? 'Zeitstrahl anhalten'
                                               : 'Zeitstrahl abspielen');
-      regler.setAttribute('aria-valuetext',
-        idx >= N ? 'alle' : monatText(monate[idx]));
-      reglerL.setAttribute('aria-valuetext',
-        von > 0 ? monatText(monate[von]) : 'ab Beginn');
-      /* Liegen beide Griffe (fast) aufeinander, muss der greifbar sein,
-         der sich noch bewegen kann: in der linken Haelfte der rechte,
-         in der rechten Haelfte der linke. */
-      regler.classList.toggle('oben', idx - von <= 1 && von <= N / 2);
-      spur();
+      var tl = 'ab ' + monatText(monate[a]), tr = 'bis ' + monatText(monate[b - 1]);
+      nL.style.left = links(a);
+      nR.style.left = links(b);
+      nL.setAttribute('aria-valuemin', 0);
+      nL.setAttribute('aria-valuemax', b - 1);
+      nL.setAttribute('aria-valuenow', a);
+      nL.setAttribute('aria-valuetext', tl);
+      nR.setAttribute('aria-valuemin', a + 1);
+      nR.setAttribute('aria-valuemax', N);
+      nR.setAttribute('aria-valuenow', b);
+      nR.setAttribute('aria-valuetext', a === 0 && b === N ? tr + ', alle' : tr);
+      blase(nL, tl, a);
+      blase(nR, tr, b);
+      kopf.hidden = p === null;
+      if (p !== null) {
+        kopf.style.left = links(p);
+        blase(kopf, monatText(monate[p - 1]), p);
+      }
+      bahn();
     }
-    /* i = rechte Grenze, j = linke Grenze (weggelassen: bleibt). */
-    function setzen(i, j) {
-      if (j !== undefined) { von = Math.max(0, Math.min(N - 1, j)); }
-      idx = Math.max(von, Math.min(N, i));
-      regler.value = idx;
-      reglerL.value = von;
-      zeitBis = idx >= N ? null : monate[idx];
-      zeitVon = von > 0 ? monate[von] : null;
+    function achse() {
+      var W = achseEl.clientWidth;
+      if (!W) { return; }
+      var pm = W / N, takt = pm * 3 >= 30 ? 3 : (pm * 6 >= 30 ? 6 : 12),
+          striche = '', kand = [];
+      for (var i = 0; i <= N; i++) {
+        var mo;
+        if (i < N) { mo = +monate[i].slice(5, 7); }
+        else { mo = +monate[N - 1].slice(5, 7) % 12 + 1; }
+        var art = mo === 1 ? 'j' : ((mo - 1) % 3 === 0 ? 'q' : '');
+        if (art || pm >= 4) {
+          striche += '<i class="' + art + '" style="left:' +
+            (i / N * 100).toFixed(4) + '%"></i>';
+        }
+        if (i === N) { continue; }
+        /* Der erste Monat traegt sein Jahr, wenn er kein Januar ist
+           (sonst stuende "Okt." ohne Jahr am Anfang). Passt das nicht,
+           bleibt die kurze Form: links vor "2023" ist "Okt." eindeutig. */
+        if (i === 0 && mo !== 1) {
+          kand.push({i: 0, t: monatText(monate[0]), j: false, rang: 1});
+        }
+        if ((mo - 1) % takt === 0) {
+          kand.push({i: i, t: mo === 1 ? monate[i].slice(0, 4) : monatKurz(mo),
+                     j: mo === 1, rang: mo === 1 ? 0 : 2});
+        }
+      }
+      achseEl.innerHTML = striche + kand.map(function (k) {
+        return '<span' + (k.j ? ' class="j"' : '') + '>' + k.t + '</span>';
+      }).join('');
+      var sp = achseEl.querySelectorAll('span');
+      kand.forEach(function (k, n) {
+        k.el = sp[n];
+        k.w = sp[n].offsetWidth;
+        var x = W * k.i / N;
+        k.l = Math.max(-PAD, Math.min(W + PAD - k.w, x - k.w / 2));
+      });
+      var ok = [];
+      kand.slice().sort(function (x, y) { return x.rang - y.rang || x.i - y.i; })
+        .forEach(function (k) {
+          var frei = ok.every(function (o) {
+            return o.i !== k.i && (k.l + k.w + 6 <= o.l || o.l + o.w + 6 <= k.l);
+          });
+          if (frei) { ok.push(k); k.el.style.left = k.l + 'px'; }
+          else { k.el.parentNode.removeChild(k.el); }
+        });
+    }
+    /* Filter setzen und Karte neu zeichnen. */
+    function anwenden() {
+      var g = grenzen();
+      zeitVon = g.alle || g.v === 0 ? null : monate[g.v];
+      zeitBis = g.alle || g.e >= N ? null : monate[g.e - 1];
       zeitAnzeige = zeitText();
       anzeigen();
       neu();
     }
-    function halt() {
+    function stopp() {
       spielt = false;
       clearTimeout(uhr);
-      anzeigen();
+      p = null;
+    }
+    function stellen(welche, pos) {
+      var alt = a + ',' + b;
+      if (welche === 'L') { a = Math.max(0, Math.min(b - 1, pos)); }
+      else { b = Math.max(a + 1, Math.min(N, pos)); }
+      if (a + ',' + b === alt && p === null && !spielt) { return; }
+      stopp();
+      anwenden();
     }
     function schritt() {
       if (!spielt) { return; }
-      if (idx >= N - 1) {
-        /* Am letzten Monat kurz stehen bleiben, dann zurueck auf "alle". */
-        uhr = setTimeout(function () { spielt = false; setzen(N); }, 1200);
+      if (p >= b) {
+        /* Am Ende kurz stehen bleiben, dann den Abspielkopf wegnehmen:
+           gezeigt bleibt die gewaehlte Spanne. */
+        spielt = false;
+        anzeigen();
+        uhr = setTimeout(function () { p = null; anwenden(); }, 1200);
         return;
       }
-      setzen(idx + 1);
+      p++;
+      anwenden();
       uhr = setTimeout(schritt, TAKT);
     }
     knopf.addEventListener('click', function () {
-      if (spielt) { halt(); return; }
+      clearTimeout(uhr);
+      if (spielt) { spielt = false; anzeigen(); return; }   // Pause
+      if (p === null || p >= b) { p = a + 1; }               // von vorn
       spielt = true;
-      /* Die linke Grenze bleibt stehen, die rechte laeuft von dort bis
-         zum Ende (Andreas, 16.12.2026). Ohne linke Grenze ist das genau
-         das Abspielen von vorher. */
-      if (idx >= N - 1) { setzen(von); } else { anzeigen(); }
+      anwenden();
       uhr = setTimeout(schritt, TAKT * 3);
     });
-    regler.addEventListener('input', function () {
-      if (spielt) { spielt = false; clearTimeout(uhr); }
-      var i = parseInt(regler.value, 10);
-      if (i < von) { i = von; regler.value = i; }
-      setzen(i);
+
+    /* Ziehen mit Maus, Stift oder Finger. Ein Druck neben die Nadeln holt
+       die naechste Nadel dorthin. ox haelt fest, wie weit neben der
+       Nadelmitte gegriffen wurde - sonst spraenge sie beim ersten
+       Bewegen um einen Monat. */
+    var ziehen = null, ox = 0;
+    function posAus(clientX) {
+      var r = spurEl.getBoundingClientRect(), w = r.width - 2 * PAD;
+      return Math.round(Math.max(0, Math.min(1, (clientX - r.left - PAD) / w)) * N);
+    }
+    function xVon(pos) {
+      var r = spurEl.getBoundingClientRect();
+      return r.left + PAD + (r.width - 2 * PAD) * pos / N;
+    }
+    spurEl.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) { return; }
+      var n = e.target.closest ? e.target.closest('.zl-nadel') : null,
+          pos = posAus(e.clientX);
+      if (n) { ziehen = n === nL ? 'L' : 'R'; }
+      else {
+        var dl = Math.abs(pos - a), dr = Math.abs(pos - b);
+        ziehen = (dl < dr || (dl === dr && pos <= a)) ? 'L' : 'R';
+      }
+      var el = ziehen === 'L' ? nL : nR;
+      ox = n ? e.clientX - xVon(ziehen === 'L' ? a : b) : 0;
+      el.classList.add('zieht');
+      try { spurEl.setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+      try { el.focus({preventScroll: true}); } catch (x) { el.focus(); }
+      if (!n) { stellen(ziehen, pos); }
+      e.preventDefault();
     });
-    reglerL.addEventListener('input', function () {
-      if (spielt) { spielt = false; clearTimeout(uhr); }
-      var j = parseInt(reglerL.value, 10), grenze = Math.min(idx, N - 1);
-      if (j > grenze) { j = grenze; reglerL.value = j; }
-      setzen(idx, j);
+    spurEl.addEventListener('pointermove', function (e) {
+      if (ziehen) { stellen(ziehen, posAus(e.clientX - ox)); }
     });
-    anzeigen();
+    function loslassen() {
+      if (!ziehen) { return; }
+      nL.classList.remove('zieht');
+      nR.classList.remove('zieht');
+      ziehen = null;
+    }
+    spurEl.addEventListener('pointerup', loslassen);
+    spurEl.addEventListener('pointercancel', loslassen);
+    spurEl.addEventListener('lostpointercapture', loslassen);
+
+    /* Tastatur wie bei einem Schieberegler: Pfeile ein Monat, Bild auf/ab
+       ein Jahr, Pos1/Ende an den Rand. */
+    [nL, nR].forEach(function (el) {
+      el.addEventListener('keydown', function (e) {
+        var welche = el === nL ? 'L' : 'R', jetzt = welche === 'L' ? a : b,
+            ziel;
+        switch (e.key) {
+          case 'ArrowLeft': case 'ArrowDown': ziel = jetzt - 1; break;
+          case 'ArrowRight': case 'ArrowUp': ziel = jetzt + 1; break;
+          case 'PageDown': ziel = jetzt - 12; break;
+          case 'PageUp': ziel = jetzt + 12; break;
+          case 'Home': ziel = 0; break;
+          case 'End': ziel = N; break;
+          default: return;
+        }
+        e.preventDefault();
+        stellen(welche, ziel);
+      });
+    });
+
+    /* Achse und Blasen haengen an der Breite. Ist die Kartenseite beim
+       Laden verborgen, ist die Breite 0 - der Beobachter meldet sich, sobald
+       sie sichtbar wird. */
+    function neuVermessen() { achse(); anzeigen(); }
+    if (window.ResizeObserver) { new ResizeObserver(neuVermessen).observe(spurEl); }
+    else { window.addEventListener('resize', neuVermessen); }
+    neuVermessen();
   }
 }
 
